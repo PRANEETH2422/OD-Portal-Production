@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}Advisor Dashboard | Amrita OD Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Advisor Panel: Welcome, {{ user.first_name|default:user.username }}!</h1>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="alert bg-white border shadow-sm d-flex align-items-center">
+            <div class="bg-amrita p-3 rounded me-3 text-white">
+                <i class="fa fa-user-tie fa-2x"></i>
+            </div>
+            <div>
+                <h5 class="mb-0">Logged in as: <span class="badge bg-amrita">Faculty Advisor</span></h5>
+                <p class="mb-0 text-muted">Review and approve OD requests from your assigned students.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row row-cols-1 row-cols-md-3 g-4 mb-4">
+    <div class="col">
+        <div class="card h-100 border-start border-warning border-4 shadow-sm">
+            <div class="card-body">
+                <div class="small text-muted fw-bold text-uppercase">Awaiting Advisor Review</div>
+                <div class="h3 fw-bold mb-0 text-warning">{{ pending_count|default:0 }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100 border-start border-primary border-4 shadow-sm">
+            <div class="card-body">
+                <div class="small text-muted fw-bold text-uppercase">Total System Requests</div>
+                <div class="h3 fw-bold mb-0">{{ total_processed|default:0 }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100 border-start border-success border-4 shadow-sm">
+            <div class="card-body">
+                <div class="small text-muted fw-bold text-uppercase">Linked Students</div>
+                <div class="h3 fw-bold mb-0 text-success">{{ student_count|default:0 }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card h-100 text-center shadow-sm">
+            <div class="card-body py-4">
+                <i class="fa fa-tasks fa-3x text-amrita mb-3"></i>
+                <h5 class="card-title">Pending Approvals</h5>
+                <p class="card-text text-muted">You have requests waiting for your faculty review.</p>
+                <a href="{% url 'od_requests' %}" class="btn btn-amrita px-4">Review Requests</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card h-100 text-center shadow-sm">
+            <div class="card-body py-4">
+                <i class="fa fa-file-upload fa-3x text-amrita mb-3"></i>
+                <h5 class="card-title">Register Students</h5>
+                <p class="card-text text-muted">Upload a CSV/Excel file to register and link your students.</p>
+                <a href="{% url 'upload_students' %}" class="btn btn-outline-amrita px-4">Upload Student List</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- My Assigned Students Table -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-amrita py-3">
+        <h5 class="mb-0 text-white"><i class="fa fa-users me-2"></i>My Linked Students</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Roll Number</th>
+                        <th>Student Name</th>
+                        <th>Email</th>
+                        <th>Parent Email</th>
+                        <th>Department</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in assigned_students %}
+                    <tr>
+                        <td class="ps-4 fw-bold">{{ student.profile.roll_number }}</td>
+                        <td>{{ student.get_full_name|default:student.username }}</td>
+                        <td>{{ student.email }}</td>
+                        <td>{{ student.profile.parent_email|default:"<span class='text-muted italic small'>Not Provided</span>" }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ student.profile.department }}</span></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">
+                            <i class="fa fa-users-slash fa-3x mb-3 d-block opacity-25"></i>
+                            No students linked to you yet. Use the "Register Students" button above to upload your student list.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,399 @@
+{% extends 'base.html' %}
+
+{% block title %}Approval History | Amrita OD Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fa fa-history text-amrita me-2"></i>My Approval History</h2>
+    <div class="d-flex gap-2">
+        <div class="dropdown">
+            <button class="btn btn-outline-amrita dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                <i class="fa fa-download me-1"></i> Export
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{% url 'export_od_csv' 'history' %}?{{ request.GET.urlencode }}"><i
+                            class="fa fa-file-csv me-2 text-success"></i>Export CSV</a></li>
+                <li><a class="dropdown-item" href="{% url 'export_od_pdf' 'history' %}?{{ request.GET.urlencode }}"><i
+                            class="fa fa-file-pdf me-2 text-danger"></i>Export PDF</a></li>
+            </ul>
+        </div>
+        <a href="{% url 'od_requests' %}" class="btn btn-outline-amrita"><i class="fa fa-arrow-left me-1"></i>Back to
+            Pending</a>
+    </div>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-body bg-light">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">Filter by Month</label>
+                <select name="month" class="form-select form-select-sm">
+                    <option value="">All Months</option>
+                    <option value="1" {% if current_month == '1' %}selected{% endif %}>January</option>
+                    <option value="2" {% if current_month == '2' %}selected{% endif %}>February</option>
+                    <option value="3" {% if current_month == '3' %}selected{% endif %}>March</option>
+                    <option value="4" {% if current_month == '4' %}selected{% endif %}>April</option>
+                    <option value="5" {% if current_month == '5' %}selected{% endif %}>May</option>
+                    <option value="6" {% if current_month == '6' %}selected{% endif %}>June</option>
+                    <option value="7" {% if current_month == '7' %}selected{% endif %}>July</option>
+                    <option value="8" {% if current_month == '8' %}selected{% endif %}>August</option>
+                    <option value="9" {% if current_month == '9' %}selected{% endif %}>September</option>
+                    <option value="10" {% if current_month == '10' %}selected{% endif %}>October</option>
+                    <option value="11" {% if current_month == '11' %}selected{% endif %}>November</option>
+                    <option value="12" {% if current_month == '12' %}selected{% endif %}>December</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">Filter by Days</label>
+                <select name="days" class="form-select form-select-sm">
+                    <option value="">Any</option>
+                    <option value="1" {% if current_days == '1' %}selected{% endif %}>1 Day</option>
+                    <option value="2" {% if current_days == '2' %}selected{% endif %}>2 Days</option>
+                    <option value="3" {% if current_days == '3' %}selected{% endif %}>3 Days</option>
+                    <option value="4" {% if current_days == '4' %}selected{% endif %}>4 Days</option>
+                    <option value="5" {% if current_days == '5' %}selected{% endif %}>5+ Days</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-amrita btn-sm px-4">
+                    <i class="fa fa-filter me-1"></i> Filter
+                </button>
+                <a href="{% url 'staff_history' %}" class="btn btn-outline-secondary btn-sm ms-1">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Student</th>
+                        <th>Roll Number</th>
+                        <th>Dept</th>
+                        <th>Duration</th>
+                        <th class="text-center">Days</th>
+                        <th class="text-center">Prev ODs</th>
+                        <th>Reason</th>
+                        <th>Proof</th>
+                        <th>Progress</th>
+                        <th>Decision Date</th>
+                        <th>Status</th>
+                        <th>Event Evidence</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in applications %}
+                    <tr>
+                        <td class="ps-4">
+                            <div class="fw-bold">{{ app.student.get_full_name|default:app.student.username }}</div>
+                        </td>
+                        <td>{{ app.student.profile.roll_number }}</td>
+                        <td>{{ app.student.profile.department }}</td>
+                        <td>
+                            <div>{{ app.from_date|date:"d/m/y" }} - {{ app.to_date|date:"d/m/y" }}</div>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-light text-dark border">{{ app.total_days }}</span>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-secondary">{{ app.previous_od_count }}</span>
+                        </td>
+                        <td>{{ app.reason|truncatechars:30 }}</td>
+                        <td>
+                            <button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal"
+                                data-bs-target="#proofModal{{ app.pk }}">
+                                <i class="fa fa-eye"></i> Proof
+                            </button>
+
+                            <!-- Proof Modal -->
+                            <div class="modal fade" id="proofModal{{ app.pk }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-xl">
+                                    <div class="modal-content">
+                                        <div class="modal-header bg-dark text-white">
+                                            <h5 class="modal-title">OD Review: {{ app.student.get_full_name|default:app.student.username }}</h5>
+                                            <button type="button" class="btn-close btn-close-white"
+                                                data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body p-0">
+                                            <div class="row g-0">
+                                                <!-- Proof Side -->
+                                                <div class="col-lg-8 bg-light border-end">
+                                                    <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                                                        <span class="fw-bold"><i class="fa fa-file-invoice me-1"></i>Document Proof</span>
+                                                        <a href="{{ app.proof.url }}" download class="btn btn-xs btn-outline-secondary">
+                                                            <i class="fa fa-download"></i>
+                                                        </a>
+                                                    </div>
+                                                    <div class="proof-viewer d-flex flex-column" style="height: 650px;">
+                                                        {% if app.is_pdf %}
+                                                        <iframe src="{{ app.proof.url }}" width="100%" style="border: none; flex-grow: 1;"></iframe>
+                                                        <div class="text-center p-2 bg-light border-top">
+                                                            <a href="{{ app.proof.url }}" target="_blank" class="btn btn-sm btn-outline-amrita">
+                                                                <i class="fa fa-external-link-alt me-1"></i> Open PDF in New Tab
+                                                            </a>
+                                                        </div>
+                                                        {% else %}
+                                                        <div class="text-center p-3" style="overflow-y: auto; flex-grow: 1;">
+                                                            <img src="{{ app.proof.url }}" class="img-fluid rounded shadow-sm" alt="Proof">
+                                                        </div>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                                <!-- Details Side -->
+                                                <div class="col-lg-4 p-4">
+                                                    <h6 class="fw-bold border-bottom pb-2 mb-3">Application Details</h6>
+                                                    <table class="table table-sm table-borderless small">
+                                                        <tr><td class="text-muted" width="100">Student:</td><td class="fw-bold">{{ app.student.get_full_name }}</td></tr>
+                                                        <tr><td class="text-muted">Roll No:</td><td class="fw-bold">{{ app.student.profile.roll_number }}</td></tr>
+                                                        <tr><td class="text-muted">Dept:</td><td class="fw-bold">{{ app.student.profile.department }}</td></tr>
+                                                        <tr><td class="text-muted">Dates:</td><td class="fw-bold">{{ app.from_date }} - {{ app.to_date }}</td></tr>
+                                                        <tr><td class="text-muted">Days:</td><td><span class="badge bg-info text-dark">{{ app.total_days }}</span></td></tr>
+                                                        <tr><td class="text-muted">Reason:</td><td class="fst-italic">{{ app.reason }}</td></tr>
+                                                    </table>
+                                                    
+                                                    <h6 class="fw-bold border-bottom pb-2 mb-3 mt-4">Decision Summary</h6>
+                                                    <div class="timeline-v small">
+                                                        <div class="timeline-item-v d-flex pb-3 border-start border-2 border-{% if app.advisor_status == 'approved' %}success{% elif app.advisor_status == 'rejected' %}danger{% else %}light{% endif %} ps-3 position-relative">
+                                                            <div class="timeline-point-v bg-{% if app.advisor_status == 'approved' %}success{% elif app.advisor_status == 'rejected' %}danger{% else %}warning{% endif %} rounded-circle position-absolute" style="width: 8px; height: 8px; left: -5px; top: 6px;"></div>
+                                                            <div><strong>Advisor:</strong> {{ app.advisor_status|title }}<br><small class="text-muted">{{ app.advisor_remarks|default:"No remarks" }}</small></div>
+                                                        </div>
+                                                        <div class="timeline-item-v d-flex pb-3 border-start border-2 border-{% if app.chairperson_status == 'approved' %}success{% elif app.chairperson_status == 'rejected' %}danger{% else %}light{% endif %} ps-3 position-relative">
+                                                            <div class="timeline-point-v bg-{% if app.chairperson_status == 'approved' %}success{% elif app.chairperson_status == 'rejected' %}danger{% else %}warning{% endif %} rounded-circle position-absolute" style="width: 8px; height: 8px; left: -5px; top: 6px;"></div>
+                                                            <div><strong>Chair:</strong> {{ app.chairperson_status|title }}<br><small class="text-muted">{{ app.chairperson_remarks|default:"No remarks" }}</small></div>
+                                                        </div>
+                                                        <div class="timeline-item-v d-flex ps-3 position-relative">
+                                                            <div class="timeline-point-v bg-{% if app.principal_status == 'approved' %}success{% elif app.principal_status == 'rejected' %}danger{% else %}warning{% endif %} rounded-circle position-absolute" style="width: 8px; height: 8px; left: -5px; top: 6px;"></div>
+                                                            <div><strong>Principal:</strong> {{ app.principal_status|title }}<br><small class="text-muted">{{ app.principal_remarks|default:"No remarks" }}</small></div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary btn-sm px-4"
+                                                data-bs-dismiss="modal">Close</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <!-- Progress Bar -->
+                            <div class="step-tracker-simple d-flex justify-content-between" style="width: 120px;">
+                                <div class="rounded-circle btn-xs {% if app.advisor_status == 'approved' %}bg-success{% elif app.advisor_status == 'rejected' %}bg-danger{% else %}bg-warning{% endif %} text-white d-flex align-items-center justify-content-center"
+                                    style="width: 18px; height: 18px;" title="Advisor">
+                                    {% if app.advisor_status == 'approved' %}<i class="fa fa-check"
+                                        style="font-size: 8px;"></i>{% elif app.advisor_status == 'rejected' %}<i
+                                        class="fa fa-times" style="font-size: 8px;"></i>{% else %}<i class="fa fa-clock"
+                                        style="font-size: 8px;"></i>{% endif %}
+                                </div>
+                                <div class="flex-grow-1 border-top mt-2 mx-1 {% if app.advisor_status == 'approved' %}border-success{% else %}border-light{% endif %}"
+                                    style="height: 1px;"></div>
+                                <div class="rounded-circle btn-xs {% if app.chairperson_status == 'approved' %}bg-success{% elif app.chairperson_status == 'rejected' %}bg-danger{% elif app.advisor_status == 'approved' %}bg-warning{% else %}bg-light text-muted border{% endif %} text-white d-flex align-items-center justify-content-center"
+                                    style="width: 18px; height: 18px;" title="Chair">
+                                    {% if app.chairperson_status == 'approved' %}<i class="fa fa-check"
+                                        style="font-size: 8px;"></i>{% elif app.chairperson_status == 'rejected' %}<i
+                                        class="fa fa-times" style="font-size: 8px;"></i>{% else %}<i class="fa fa-clock"
+                                        style="font-size: 8px;"></i>{% endif %}
+                                </div>
+                                <div class="flex-grow-1 border-top mt-2 mx-1 {% if app.chairperson_status == 'approved' %}border-success{% else %}border-light{% endif %}"
+                                    style="height: 1px;"></div>
+                                <div class="rounded-circle btn-xs {% if app.principal_status == 'approved' %}bg-success{% elif app.principal_status == 'rejected' %}bg-danger{% elif app.chairperson_status == 'approved' %}bg-warning{% else %}bg-light text-muted border{% endif %} text-white d-flex align-items-center justify-content-center"
+                                    style="width: 18px; height: 18px;" title="Principal">
+                                    {% if app.principal_status == 'approved' %}<i class="fa fa-check"
+                                        style="font-size: 8px;"></i>{% elif app.principal_status == 'rejected' %}<i
+                                        class="fa fa-times" style="font-size: 8px;"></i>{% else %}<i class="fa fa-clock"
+                                        style="font-size: 8px;"></i>{% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="small">
+                            {% if user.profile.role == 'advisor' %}
+                            {{ app.advisor_timestamp|date:"d M, H:i" }}
+                            {% elif user.profile.role == 'chairperson' %}
+                            {{ app.chairperson_timestamp|date:"d M, H:i" }}
+                            {% elif user.profile.role == 'principal' %}
+                            {{ app.principal_timestamp|date:"d M, H:i" }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-outline-amrita btn-sm" data-bs-toggle="modal"
+                                data-bs-target="#timelineModal{{ app.pk }}">
+                                <i class="fa fa-list-check"></i> Timeline
+                            </button>
+                        </td>
+                        <td>
+                            {% if app.event_evidence.all %}
+                            <button type="button" class="btn btn-outline-success btn-sm mb-1" data-bs-toggle="modal"
+                                data-bs-target="#staffEvidenceModal{{ app.pk }}">
+                                <i class="fa fa-images me-1"></i>View ({{ app.event_evidence.count }})
+                            </button>
+                            {% if app.evidence_expiry_status %}
+                            <div class="mt-1">
+                                {% if app.evidence_expiry_status == 'Expired' %}
+                                <span class="badge bg-danger" style="font-size: 0.7rem;"><i class="fa fa-exclamation-circle me-1"></i>Expired</span>
+                                {% else %}
+                                <span class="badge bg-warning text-dark" style="font-size: 0.7rem;"><i class="fa fa-clock me-1"></i>{{ app.evidence_expiry_status }}</span>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                            {% else %}
+                            <span class="text-muted small">None</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    <!-- Staff Evidence View Modal -->
+                    {% if app.event_evidence.all %}
+                    <div class="modal fade" id="staffEvidenceModal{{ app.pk }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header bg-amrita text-white">
+                                    <h5 class="modal-title"><i class="fa fa-images me-2"></i>Student Event Evidence</h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                                        aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body p-4">
+                                    <div class="alert alert-info mb-3">
+                                        <strong>Student:</strong> {{ app.student.get_full_name|default:app.student.username }} ({{ app.student.username }})
+                                    </div>
+                                    <div class="row g-3">
+                                        {% for evidence in app.event_evidence.all %}
+                                        <div class="col-md-6">
+                                            <div class="card h-100">
+                                                <div class="card-body d-flex flex-column">
+                                                    {% if evidence.is_image %}
+                                                    <img src="{{ evidence.file.url }}" class="img-fluid rounded mb-2"
+                                                        alt="Evidence">
+                                                    {% elif evidence.is_pdf %}
+                                                    <div class="text-center p-4 bg-light rounded mb-2">
+                                                        <i class="fa fa-file-pdf fa-4x text-danger"></i>
+                                                        <p class="mt-2 mb-0 small">PDF Document</p>
+                                                    </div>
+                                                    {% endif %}
+                                                    {% if evidence.description %}
+                                                    <p class="small text-muted mb-2"><strong>Description:</strong> {{ evidence.description }}</p>
+                                                    {% endif %}
+                                                    <p class="small text-muted mb-2"><i class="fa fa-clock me-1"></i>Uploaded: {{ evidence.uploaded_at|date:"M d, Y H:i" }}</p>
+                                                    
+                                                    <!-- Storage retention warning -->
+                                                    <div class="alert alert-warning py-1 px-2 mb-3 mt-auto border-warning" style="font-size: 0.8rem;">
+                                                        <i class="fa fa-exclamation-triangle text-warning me-1"></i>
+                                                        Auto-deletes in: <strong class="text-danger">{{ evidence.time_remaining_str }}</strong>
+                                                    </div>
+                                                    
+                                                    <a href="{{ evidence.file.url }}" download
+                                                        class="btn btn-sm btn-outline-amrita w-100">
+                                                        <i class="fa fa-download me-1"></i>Download
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Timeline Modal -->
+                    <div class="modal fade" id="timelineModal{{ app.pk }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header bg-amrita text-white">
+                                    <h5 class="modal-title">Approval Audit - {{ app.student.get_full_name|default:app.student.username }}</h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                                        aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body p-4 text-start">
+                                    <div class="timeline-v mb-2">
+                                        <!-- Advisor -->
+                                        <div
+                                            class="timeline-item-v d-flex pb-3 border-start border-2 {% if app.advisor_status == 'approved' %}border-success{% elif app.advisor_status == 'rejected' %}border-danger{% else %}border-light{% endif %} position-relative ps-4">
+                                            <div class="timeline-point-v {% if app.advisor_status == 'approved' %}bg-success{% elif app.advisor_status == 'rejected' %}bg-danger{% elif app.advisor_status == 'pending' %}bg-warning{% else %}bg-light border{% endif %} position-absolute rounded-circle"
+                                                style="width: 12px; height: 12px; left: -7px; top: 5px;"></div>
+                                            <div>
+                                                <div class="fw-bold small">Advisor Review</div>
+                                                {% if app.advisor_timestamp %}
+                                                <div class="text-muted small-text-xs">{{ app.advisor_timestamp|date:"d M Y, h:i A" }}</div>
+                                                {% if app.advisor_remarks %}
+                                                <div class="alert alert-light py-1 px-2 mt-1 mb-0 border small-text-xs">
+                                                    "{{ app.advisor_remarks }}"
+                                                </div>
+                                                {% endif %}
+                                                {% else %}
+                                                <div class="text-muted small-text-xs italic">Awaiting action</div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+
+                                        <!-- Chairperson -->
+                                        <div
+                                            class="timeline-item-v d-flex pb-3 border-start border-2 {% if app.chairperson_status == 'approved' %}border-success{% elif app.chairperson_status == 'rejected' %}border-danger{% else %}border-light{% endif %} position-relative ps-4">
+                                            <div class="timeline-point-v {% if app.chairperson_status == 'approved' %}bg-success{% elif app.chairperson_status == 'rejected' %}bg-danger{% elif app.advisor_status == 'approved' and app.chairperson_status == 'pending' %}bg-warning{% else %}bg-light border{% endif %} position-absolute rounded-circle"
+                                                style="width: 12px; height: 12px; left: -7px; top: 5px;"></div>
+                                            <div>
+                                                <div class="fw-bold small">Chairperson Review</div>
+                                                {% if app.chairperson_timestamp %}
+                                                <div class="text-muted small-text-xs">{{ app.chairperson_timestamp|date:"d M Y, h:i A" }}</div>
+                                                {% if app.chairperson_remarks %}
+                                                <div class="alert alert-light py-1 px-2 mt-1 mb-0 border small-text-xs">
+                                                    "{{ app.chairperson_remarks }}"
+                                                </div>
+                                                {% endif %}
+                                                {% else %}
+                                                <div class="text-muted small-text-xs italic">
+                                                    {% if app.advisor_status == 'approved' %}
+                                                        Awaiting action
+                                                    {% else %}
+                                                        Awaiting Advisor
+                                                    {% endif %}
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+
+                                        <!-- Principal -->
+                                        <div class="timeline-item-v d-flex position-relative ps-4">
+                                            <div class="timeline-point-v {% if app.principal_status == 'approved' %}bg-success{% elif app.principal_status == 'rejected' %}bg-danger{% elif app.chairperson_status == 'approved' and app.principal_status == 'pending' %}bg-warning{% else %}bg-light border{% endif %} position-absolute rounded-circle"
+                                                style="width: 12px; height: 12px; left: -7px; top: 5px;"></div>
+                                            <div>
+                                                <div class="fw-bold small">Principal Final Approval</div>
+                                                {% if app.principal_timestamp %}
+                                                <div class="text-muted small-text-xs">{{ app.principal_timestamp|date:"d M Y, h:i A" }}</div>
+                                                {% if app.principal_remarks %}
+                                                <div class="alert alert-light py-1 px-2 mt-1 mb-0 border small-text-xs">
+                                                    "{{ app.principal_remarks }}"
+                                                </div>
+                                                {% endif %}
+                                                {% else %}
+                                                <div class="text-muted small-text-xs italic">
+                                                    {% if app.chairperson_status == 'approved' %}
+                                                        Awaiting action
+                                                    {% else %}
+                                                        Awaiting Chairperson
+                                                    {% endif %}
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <tr>
+                        <td colspan="12" class="text-center py-5 text-muted">No processing history found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

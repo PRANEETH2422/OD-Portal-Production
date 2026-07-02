@@ -1,0 +1,87 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Apply for OD | Amrita OD Portal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-9">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'dashboard' %}" class="text-amrita">Dashboard</a></li>
+                <li class="breadcrumb-item active">Apply OD</li>
+            </ol>
+        </nav>
+
+        <div class="card shadow">
+            <div class="card-header bg-amrita py-3">
+                <h4 class="mb-0 text-white"><i class="fa fa-paper-plane me-2"></i>New OD Application</h4>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-light border mb-4">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Student Name</small>
+                            <span class="fw-bold">{{ user.get_full_name|default:user.username }}</span>
+                        </div>
+                        <div class="col-md-3">
+                            <small class="text-muted d-block">Roll Number</small>
+                            <span class="fw-bold">{{ user.profile.roll_number }}</span>
+                        </div>
+                        <div class="col-md-3">
+                            <small class="text-muted d-block">Department</small>
+                            <span class="fw-bold">{{ user.profile.department }}</span>
+                        </div>
+                    </div>
+                </div>
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">From Date</label>
+                            {{ form.from_date }}
+                            {% if form.from_date.errors %}<div class="text-danger small">{{ form.from_date.errors }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">To Date</label>
+                            {{ form.to_date }}
+                            {% if form.to_date.errors %}<div class="text-danger small">{{ form.to_date.errors }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Reason for OD</label>
+                        {{ form.reason }}
+                        <div class="form-text" style="color: red;">
+                            Specify the activity/event details and also attach the student
+                            undertaking form and parent undertaking form in the pdf itself(Combine everything in a single pdf)
+                        </div>
+                        {% if form.reason.errors %}<div class="text-danger small">{{ form.reason.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Proof Document</label>
+                        {{ form.proof }}
+                        <div class="form-text" style="color: red;">
+                            Upload PDF, JPG, or PNG (Max 5MB).
+                        </div>
+                        {% if form.proof.errors %}<div class="text-danger small">{{ form.proof.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="alert alert-info py-2">
+                        <small><i class="fa fa-info-circle me-1"></i> Your application will go through: Advisor →
+                            Chairperson → Principal for final approval.</small>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a href="{% url 'dashboard' %}" class="btn btn-light border">Cancel</a>
+                        <button type="submit" class="btn btn-amrita px-4">Submit Application</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

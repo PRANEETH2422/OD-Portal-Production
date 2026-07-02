@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Evidence | Amrita OD Portal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'dashboard' %}" class="text-amrita">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'od_history' %}" class="text-amrita">OD History</a></li>
+                <li class="breadcrumb-item active">Upload Evidence</li>
+            </ol>
+        </nav>
+
+        <div class="card shadow">
+            <div class="card-header bg-amrita py-3">
+                <h4 class="mb-0 text-white"><i class="fa fa-upload me-2"></i>Upload Event Evidence</h4>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-info">
+                    <i class="fa fa-info-circle me-2"></i>
+                    <strong>Application Details:</strong> {{ application.from_date }} to {{ application.to_date }} - {{
+                    application.reason|truncatechars:50 }}
+                </div>
+
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label for="id_file" class="form-label fw-bold">Evidence File <span
+                                class="text-danger">*</span></label>
+                        {{ form.file }}
+                        <div class="form-text">Upload certificates, photos, or other proof of event participation (Max
+                            10MB, PDF/Images only)</div>
+                        {% if form.file.errors %}
+                        <div class="text-danger small">{{ form.file.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="id_description" class="form-label fw-bold">Description (Optional)</label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                        <div class="text-danger small">{{ form.description.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                        <a href="{% url 'od_history' %}" class="btn btn-outline-secondary">
+                            <i class="fa fa-times me-1"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-amrita">
+                            <i class="fa fa-upload me-1"></i>Upload Evidence
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

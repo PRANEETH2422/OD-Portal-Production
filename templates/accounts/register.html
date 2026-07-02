@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+
+{% block title %}Register | Amrita OD Portal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center pt-4">
+    <div class="col-md-7">
+        <div class="card shadow">
+            <div class="card-header bg-amrita py-3">
+                <h4 class="mb-0 text-white"><i class="fa fa-user-plus me-2"></i>New Account Registration</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Username</label>
+                            {{ form.username }}
+                            <div class="form-text">Unique name for login.</div>
+                            {% if form.username.errors %}<div class="text-danger small">{{ form.username.errors }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Email</label>
+                            {{ form.email }}
+                            {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors }}</div>{% endif %}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">First Name</label>
+                            {{ form.first_name }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Last Name</label>
+                            {{ form.last_name }}
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Role</label>
+                            {{ form.role }}
+                            <div class="form-text">Select your university position.</div>
+                        </div>
+                        <div class="col-md-6 mb-3" id="roll_number_field">
+                            <label class="form-label fw-bold">Roll Number</label>
+                            {{ form.roll_number }}
+                            {% if form.roll_number.errors %}<div class="text-danger small">{{ form.roll_number.errors }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3" id="staff_code_field" style="display: none;">
+                            <label class="form-label fw-bold">Staff Signup Code</label>
+                            {{ form.staff_code }}
+                            <div class="form-text">Required to register as staff.</div>
+                            {% if form.staff_code.errors %}<div class="text-danger small">{{ form.staff_code.errors }}</div>{% endif %}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3" id="dept_field">
+                            <label class="form-label fw-bold">Department</label>
+                            {{ form.department }}
+                            {% if form.department.errors %}<div class="text-danger small">{{ form.department.errors }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3" id="parent_email_field">
+                            <label class="form-label fw-bold">Parent's Email</label>
+                            {{ form.parent_email }}
+                            {% if form.parent_email.errors %}<div class="text-danger small">{{ form.parent_email.errors }}</div>{% endif %}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Password</label>
+                            {{ form.password }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Confirm Password</label>
+                            {{ form.password_confirm }}
+                            {% if form.password_confirm.errors %}<div class="text-danger small">{{ form.password_confirm.errors }}</div>{% endif %}
+                        </div>
+                    </div>
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-amrita py-2">Create Account</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const roleSelect = document.querySelector('select[name="role"]');
+        const rollNumberField = document.getElementById('roll_number_field');
+        const staffCodeField = document.getElementById('staff_code_field');
+        const deptField = document.getElementById('dept_field');
+        const parentEmailField = document.getElementById('parent_email_field');
+        
+        function toggleFields() {
+            const role = roleSelect.value;
+            if (role === 'student') {
+                rollNumberField.style.display = 'block';
+                staffCodeField.style.display = 'none';
+                deptField.style.display = 'block';
+                parentEmailField.style.display = 'block';
+            } else if (role === 'advisor' || role === 'chairperson') {
+                rollNumberField.style.display = 'none';
+                staffCodeField.style.display = 'block';
+                deptField.style.display = 'block';
+                parentEmailField.style.display = 'none';
+            } else if (role === 'principal') {
+                rollNumberField.style.display = 'none';
+                staffCodeField.style.display = 'block';
+                deptField.style.display = 'none';
+                parentEmailField.style.display = 'none';
+            }
+        }
+        
+        roleSelect.addEventListener('change', toggleFields);
+        toggleFields(); // Initial call
+
+        // Wrap password inputs in input-groups with toggle buttons
+        const passwordFields = ['id_password', 'id_password_confirm', 'id_staff_code'];
+        passwordFields.forEach(id => {
+            const input = document.getElementById(id);
+            if (input) {
+                // Create input-group container
+                const wrapper = document.createElement('div');
+                wrapper.className = 'input-group';
+                
+                // Insert wrapper before input
+                input.parentNode.insertBefore(wrapper, input);
+                
+                // Move input inside wrapper
+                wrapper.appendChild(input);
+                
+                // Create toggle button
+                const btn = document.createElement('button');
+                btn.className = 'btn btn-outline-secondary';
+                btn.type = 'button';
+                
+                const icon = document.createElement('i');
+                icon.className = 'fa fa-eye';
+                btn.appendChild(icon);
+                
+                wrapper.appendChild(btn);
+                
+                // Add click listener
+                btn.addEventListener('click', function() {
+                    if (input.type === 'password') {
+                        input.type = 'text';
+                        icon.className = 'fa fa-eye-slash';
+                    } else {
+                        input.type = 'password';
+                        icon.className = 'fa fa-eye';
+                    }
+                });
+            }
+        });
+    });
+</script>
+
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard | Amrita OD Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Welcome, {{ user.first_name|default:user.username }}!</h1>
+</div>
+
+{% if is_default_password %}
+<div class="alert alert-warning border-warning shadow-sm mb-4 d-flex align-items-center">
+    <div class="bg-warning p-2 rounded text-dark me-3">
+        <i class="fa fa-exclamation-triangle fa-2x"></i>
+    </div>
+    <div>
+        <h5 class="alert-heading fw-bold mb-1 text-dark">Security Warning: Using Default Password</h5>
+        <p class="mb-0 text-muted small">Your account is currently using the default password. For security reasons, please <a href="{% url 'change_password' %}" class="fw-bold text-amrita">change your password now</a>.</p>
+    </div>
+</div>
+{% endif %}
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="alert bg-white border shadow-sm d-flex align-items-center">
+            <div class="bg-amrita p-3 rounded me-3 text-white">
+                <i class="fa fa-info-circle fa-2x"></i>
+            </div>
+            <div>
+                <h5 class="mb-1">Logged in as: <span class="badge bg-amrita">{{ user.profile.role|title }}</span></h5>
+                {% if role == 'student' %}
+                <p class="mb-0 text-muted">
+                    <strong>Roll No:</strong> {{ user.profile.roll_number }} | 
+                    <strong>Department:</strong> {{ user.profile.department }} | 
+                    <strong>Parent's Email:</strong> {{ user.profile.parent_email|default:"Not Registered" }}
+                </p>
+                {% elif role == 'advisor' or role == 'chairperson' %}
+                <p class="mb-0 text-muted">
+                    <strong>Department:</strong> {{ user.profile.department }} | Use the sidebar to navigate.
+                </p>
+                {% else %}
+                <p class="mb-0 text-muted">Use the sidebar to navigate through the portal features.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if role == 'student' %}
+<!-- Student Dashboard Cards -->
+<div class="row row-cols-1 row-cols-md-4 g-4 mb-4">
+    <div class="col">
+        <div class="card h-100 border-start border-primary border-4 shadow-sm">
+            <div class="card-body">
+                <div class="small text-muted fw-bold text-uppercase">Total Requests</div>
+                <div class="h3 fw-bold mb-0">{{ applications_count|default:0 }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100 border-start border-warning border-4 shadow-sm">
+            <div class="card-body">
+                <div class="small text-muted fw-bold text-uppercase">Pending</div>
+                <div class="h3 fw-bold mb-0 text-warning">{{ pending_count|default:0 }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100 border-start border-success border-4 shadow-sm">
+            <div class="card-body">
+                <div class="small text-muted fw-bold text-uppercase">Approved</div>
+                <div class="h3 fw-bold mb-0 text-success">{{ approved_count|default:0 }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100 border-start border-danger border-4 shadow-sm">
+            <div class="card-body">
+                <div class="small text-muted fw-bold text-uppercase">Rejected</div>
+                <div class="h3 fw-bold mb-0 text-danger">{{ rejected_count|default:0 }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card h-100 text-center shadow-sm">
+            <div class="card-body py-4">
+                <i class="fa fa-paper-plane fa-3x text-amrita mb-3"></i>
+                <h5 class="card-title">Apply For OD</h5>
+                <p class="card-text text-muted">Submit a new On-Duty request for university activities.</p>
+                <a href="{% url 'apply_od' %}" class="btn btn-amrita px-4">Apply Now</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100 text-center shadow-sm">
+            <div class="card-body py-4">
+                <i class="fa fa-history fa-3x text-amrita mb-3"></i>
+                <h5 class="card-title">OD History</h5>
+                <p class="card-text text-muted">Check the detailed status and remarks of your requests.</p>
+                <a href="{% url 'od_history' %}" class="btn btn-outline-dark px-4">View History</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<!-- Staff/Admin Dashboard Cards -->
+<div class="row row-cols-1 row-cols-md-3 g-4 mb-4">
+    <div class="col">
+        <div class="card h-100 border-start border-warning border-4 shadow-sm">
+            <div class="card-body">
+                <div class="small text-muted fw-bold text-uppercase">Awaiting Your Action</div>
+                <div class="h3 fw-bold mb-0 text-warning">{{ pending_count|default:0 }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100 border-start border-primary border-4 shadow-sm">
+            <div class="card-body">
+                <div class="small text-muted fw-bold text-uppercase">Total System Requests</div>
+                <div class="h3 fw-bold mb-0">{{ total_processed|default:0 }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card h-100 text-center shadow-sm">
+            <div class="card-body py-4">
+                <i class="fa fa-tasks fa-3x text-amrita mb-3"></i>
+                <h5 class="card-title">Pending Approvals</h5>
+                <p class="card-text text-muted">You have requests waiting for your review and decision.</p>
+                <div class="d-grid gap-2 d-md-block">
+                    <a href="{% url 'od_requests' %}" class="btn btn-amrita px-4">Review Requests</a>
+                    <a href="{% url 'staff_history' %}" class="btn btn-outline-dark px-4 ms-md-2">View History</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
