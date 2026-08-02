@@ -220,10 +220,48 @@
                             {% endif %}
                         </td>
                         <td>
-                            <button type="button" class="btn btn-outline-amrita btn-sm" data-bs-toggle="modal"
-                                data-bs-target="#timelineModal{{ app.pk }}">
-                                <i class="fa fa-list-check"></i> Timeline
-                            </button>
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-outline-amrita" data-bs-toggle="modal"
+                                    data-bs-target="#timelineModal{{ app.pk }}">
+                                    <i class="fa fa-list-check"></i> Timeline
+                                </button>
+                                {% if user.profile.role == 'advisor' or user.profile.role == 'admin' or user.is_superuser %}
+                                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal"
+                                    data-bs-target="#editRemarkModal{{ app.pk }}" title="Edit Advisor Remark">
+                                    <i class="fa fa-comment-dots"></i> Remark
+                                </button>
+                                {% endif %}
+                            </div>
+
+                            {% if user.profile.role == 'advisor' or user.profile.role == 'admin' or user.is_superuser %}
+                            <!-- Edit Remark Modal -->
+                            <div class="modal fade text-start" id="editRemarkModal{{ app.pk }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header bg-amrita text-white">
+                                            <h5 class="modal-title"><i class="fa fa-comment-dots me-2"></i>Edit Advisor Remark</h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <form method="post" action="{% url 'edit_advisor_remark' app.pk %}">
+                                            {% csrf_token %}
+                                            <div class="modal-body">
+                                                <div class="mb-2">
+                                                    <strong>Student:</strong> {{ app.student.get_full_name|default:app.student.username }} ({{ app.student.profile.roll_number }})
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">Advisor Remark / Comment</label>
+                                                    <textarea name="advisor_remarks" class="form-control" rows="3" placeholder="Enter updated comment...">{{ app.advisor_remarks|default:"" }}</textarea>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-amrita btn-sm">Save Remark</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
                         </td>
                         <td>
                             {% if app.event_evidence.all %}

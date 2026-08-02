@@ -7,10 +7,21 @@ class ODApplication(models.Model):
         ('approved', 'Approved'),
         ('rejected', 'Rejected'),
     )
+    EVENT_CATEGORY_CHOICES = (
+        ('internal_hackathon', 'Internal Hackathon'),
+        ('external_hackathon', 'External Hackathon'),
+        ('academic', 'Academic / Seminar / Workshop'),
+        ('placement', 'Placement / Interview'),
+        ('sports_cultural', 'Sports / Cultural'),
+        ('other', 'Other'),
+    )
 
     student = models.ForeignKey(User, on_delete=models.CASCADE, related_name='od_applications')
+    event_category = models.CharField(max_length=30, choices=EVENT_CATEGORY_CHOICES, default='internal_hackathon')
     from_date = models.DateField()
     to_date = models.DateField()
+    from_time = models.TimeField(null=True, blank=True, default='09:00:00')
+    to_time = models.TimeField(null=True, blank=True, default='17:00:00')
     reason = models.TextField()
     proof = models.FileField(upload_to='od_proofs/')
     

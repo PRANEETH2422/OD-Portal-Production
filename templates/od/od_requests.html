@@ -123,7 +123,9 @@
                         <td>{{ app.student.profile.roll_number }}</td>
                         <td>{{ app.student.profile.department }}</td>
                         <td>
-                            <div>{{ app.from_date }} to {{ app.to_date }}</div>
+                            <span class="badge bg-amrita mb-1"><i class="fa fa-tag me-1"></i>{{ app.get_event_category_display }}</span>
+                            <div><strong>{{ app.from_date|date:"d/m/y" }}</strong> - <strong>{{ app.to_date|date:"d/m/y" }}</strong></div>
+                            <small class="text-muted d-block"><i class="fa fa-clock me-1"></i>{% if app.from_time %}{{ app.from_time|time:"h:i A" }}{% else %}09:00 AM{% endif %} - {% if app.to_time %}{{ app.to_time|time:"h:i A" }}{% else %}05:00 PM{% endif %}</small>
                         </td>
                         <td class="text-center">
                             <span class="badge bg-info text-dark">{{ app.total_days }}</span>

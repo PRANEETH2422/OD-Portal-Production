@@ -61,3 +61,127 @@ class UserRegistrationForm(forms.ModelForm):
         
         return cleaned_data
 
+
+class ForgotPasswordRequestForm(forms.Form):
+    identity = forms.CharField(
+        label="Username or Email",
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter roll number, username, or email'})
+    )
+
+
+class VerifyOTPResetPasswordForm(forms.Form):
+    otp = forms.CharField(
+        max_length=6,
+        min_length=6,
+        label="6-Digit OTP",
+        widget=forms.TextInput(attrs={'class': 'form-control text-center fs-4 fw-bold', 'placeholder': '123456', 'maxlength': '6'})
+    )
+    new_password = forms.CharField(
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Enter new password'})
+    )
+    confirm_password = forms.CharField(
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Confirm new password'})
+    )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        pw = cleaned_data.get('new_password')
+        cpw = cleaned_data.get('confirm_password')
+        if pw and cpw and pw != cpw:
+            self.add_error('confirm_password', "Passwords do not match.")
+        if pw and len(pw) < 6:
+            self.add_error('new_password', "Password must be at least 6 characters long.")
+        return cleaned_data
+
+
+class StudentCRUDForm(forms.Form):
+    roll_number = forms.CharField(
+        max_length=20,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. CB.EN.U4CSE21001'})
+    )
+    first_name = forms.CharField(
+        max_length=30,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'First Name'})
+    )
+    last_name = forms.CharField(
+        max_length=30, required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Last Name'})
+    )
+    email = forms.EmailField(
+        widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'student@amrita.edu'})
+    )
+    parent_email = forms.EmailField(
+        required=False,
+        widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'parent@example.com'})
+    )
+    department = forms.ChoiceField(
+        choices=Profile.DEPARTMENT_CHOICES,
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+
+
+class UserProfileUpdateForm(forms.Form):
+    first_name = forms.CharField(
+        max_length=30,
+        widget=forms.TextInput(attrs={'class': 'form-control'})
+    )
+    last_name = forms.CharField(
+        max_length=30, required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control'})
+    )
+    email = forms.EmailField(
+        widget=forms.EmailInput(attrs={'class': 'form-control'})
+    )
+    department = forms.ChoiceField(
+        choices=Profile.DEPARTMENT_CHOICES,
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    roll_number = forms.CharField(
+        max_length=20, required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control'})
+    )
+    parent_email = forms.EmailField(
+        required=False,
+        widget=forms.EmailInput(attrs={'class': 'form-control'})
+    )
+
+
+class AdminUserForm(forms.Form):
+    username = forms.CharField(
+        max_length=150,
+        widget=forms.TextInput(attrs={'class': 'form-control'})
+    )
+    email = forms.EmailField(
+        widget=forms.EmailInput(attrs={'class': 'form-control'})
+    )
+    first_name = forms.CharField(
+        max_length=30, required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control'})
+    )
+    last_name = forms.CharField(
+        max_length=30, required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control'})
+    )
+    role = forms.ChoiceField(
+        choices=Profile.ROLE_CHOICES,
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    department = forms.ChoiceField(
+        choices=[('', 'No Department / All')] + list(Profile.DEPARTMENT_CHOICES),
+        required=False,
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    roll_number = forms.CharField(
+        max_length=20, required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control'})
+    )
+    parent_email = forms.EmailField(
+        required=False,
+        widget=forms.EmailInput(attrs={'class': 'form-control'})
+    )
+    password = forms.CharField(
+        required=False,
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Leave blank to keep unchanged'})
+    )
+
+

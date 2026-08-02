@@ -73,12 +73,26 @@
 
 <!-- My Assigned Students Table -->
 <div class="card shadow mb-4">
-    <div class="card-header bg-amrita py-3">
+    <div class="card-header bg-amrita py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
         <h5 class="mb-0 text-white"><i class="fa fa-users me-2"></i>My Linked Students</h5>
+        <div class="d-flex gap-2">
+            <a href="{% url 'advisor_add_student' %}" class="btn btn-light btn-sm text-amrita fw-bold">
+                <i class="fa fa-user-plus me-1"></i>Add Student
+            </a>
+            <a href="{% url 'upload_students' %}" class="btn btn-outline-light btn-sm">
+                <i class="fa fa-file-upload me-1"></i>Bulk Upload
+            </a>
+        </div>
     </div>
     <div class="card-body p-0">
+        <div class="p-3 bg-light border-bottom">
+            <div class="input-group input-group-sm style-search" style="max-width: 350px;">
+                <span class="input-group-text bg-white"><i class="fa fa-search text-muted"></i></span>
+                <input type="text" id="studentSearchInput" class="form-control" placeholder="Search student by roll no or name...">
+            </div>
+        </div>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0" id="assignedStudentsTable">
                 <thead class="table-light">
                     <tr>
                         <th class="ps-4">Roll Number</th>
@@ -86,22 +100,55 @@
                         <th>Email</th>
                         <th>Parent Email</th>
                         <th>Department</th>
+                        <th class="text-end pe-4">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for student in assigned_students %}
-                    <tr>
-                        <td class="ps-4 fw-bold">{{ student.profile.roll_number }}</td>
-                        <td>{{ student.get_full_name|default:student.username }}</td>
+                    <tr class="student-row">
+                        <td class="ps-4 fw-bold roll-no-cell">{{ student.profile.roll_number }}</td>
+                        <td class="name-cell">{{ student.get_full_name|default:student.username }}</td>
                         <td>{{ student.email }}</td>
                         <td>{{ student.profile.parent_email|default:"<span class='text-muted italic small'>Not Provided</span>" }}</td>
                         <td><span class="badge bg-light text-dark border">{{ student.profile.department }}</span></td>
+                        <td class="text-end pe-4">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'advisor_edit_student' student.id %}" class="btn btn-outline-primary" title="Edit Student">
+                                    <i class="fa fa-edit"></i> Edit
+                                </a>
+                                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteStudentModal{{ student.id }}" title="Unassign / Remove Student">
+                                    <i class="fa fa-user-minus"></i> Remove
+                                </button>
+                            </div>
+
+                            <!-- Remove Student Modal -->
+                            <div class="modal fade text-start" id="deleteStudentModal{{ student.id }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header bg-danger text-white">
+                                            <h5 class="modal-title"><i class="fa fa-user-slash me-2"></i>Remove Student</h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p>Are you sure you want to remove student <strong>{{ student.get_full_name|default:student.username }}</strong> ({{ student.profile.roll_number }}) from your assigned list?</p>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                            <form method="post" action="{% url 'advisor_delete_student' student.id %}">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-danger btn-sm">Confirm Remove</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="5" class="text-center py-5 text-muted">
+                        <td colspan="6" class="text-center py-5 text-muted">
                             <i class="fa fa-users-slash fa-3x mb-3 d-block opacity-25"></i>
-                            No students linked to you yet. Use the "Register Students" button above to upload your student list.
+                            No students linked to you yet. Use the "Add Student" button above or upload your student list.
                         </td>
                     </tr>
                     {% endfor %}
@@ -110,4 +157,20 @@
         </div>
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const searchInput = document.getElementById('studentSearchInput');
+        if (searchInput) {
+            searchInput.addEventListener('keyup', function() {
+                const query = this.value.toLowerCase().trim();
+                const rows = document.querySelectorAll('#assignedStudentsTable .student-row');
+                rows.forEach(function(row) {
+                    const text = row.textContent.toLowerCase();
+                    row.style.display = text.includes(query) ? '' : 'none';
+                });
+            });
+        }
+    });
+</script>
 {% endblock %}

@@ -151,13 +151,15 @@
                 <ul class="navbar-nav ms-auto align-items-center">
                     {% if user.is_authenticated %}
                     <li class="nav-item text-white me-3">
-                        <i class="fa fa-user-circle me-1"></i> {{ user.username }}
-                        <span class="badge bg-light text-amrita ms-1">{{ user.profile.role|title }}</span>
+                        <a href="{% url 'profile_view' %}" class="text-white text-decoration-none fw-medium">
+                            <i class="fa fa-user-circle me-1"></i> {{ user.username }}
+                            <span class="badge bg-light text-amrita ms-1">{{ user.profile.role|title }}</span>
+                        </a>
                     </li>
                     <li class="nav-item">
                         <form action="{% url 'logout' %}" method="post" class="d-inline">
                             {% csrf_token %}
-                            <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+                            <button type="submit" class="btn btn-outline-light btn-sm"><i class="fa fa-sign-out-alt me-1"></i>Logout</button>
                         </form>
                     </li>
                     {% else %}
@@ -180,6 +182,14 @@
             <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse" id="sidebarMenu">
                 <div class="position-sticky pt-3">
                     <ul class="nav flex-column">
+                        {% if user.profile.role == 'admin' or user.is_superuser %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}"
+                                href="{% url 'admin_dashboard' %}">
+                                <i class="fa fa-user-shield me-2"></i> Admin Dashboard
+                            </a>
+                        </li>
+                        {% endif %}
                         <li class="nav-item">
                             <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
                                 href="{% url 'dashboard' %}">
@@ -199,15 +209,27 @@
                                 <i class="fa fa-history me-2"></i> OD History
                             </a>
                         </li>
-                        {% else %}
+                        {% elif user.profile.role != 'admin' %}
                         <li class="nav-item">
                             <a class="nav-link {% if request.resolver_match.url_name == 'od_requests' %}active{% endif %}"
                                 href="{% url 'od_requests' %}">
                                 <i class="fa fa-tasks me-2"></i> Pending Requests
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'staff_history' %}active{% endif %}"
+                                href="{% url 'staff_history' %}">
+                                <i class="fa fa-history me-2"></i> OD History
+                            </a>
+                        </li>
                         {% endif %}
                         <li class="nav-item mt-2 border-top border-secondary-subtle">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'profile_view' %}active{% endif %}"
+                                href="{% url 'profile_view' %}">
+                                <i class="fa fa-user-cog me-2 text-info"></i> Edit Profile
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link {% if request.resolver_match.url_name == 'change_password' %}active{% endif %}"
                                 href="{% url 'change_password' %}">
                                 <i class="fa fa-key me-2 text-warning"></i> Change Password

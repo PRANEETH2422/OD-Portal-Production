@@ -143,6 +143,51 @@ def approve_reject_od(request, pk, decision):
     messages.success(request, f"OD Application {status} successfully!")
     return redirect('od_requests')
 
+
+@login_required
+def delete_od(request, pk):
+    """Allows student to delete their OD application BEFORE the Advisor approves/rejects it"""
+    application = get_object_or_404(ODApplication, pk=pk)
+    
+    if request.user != application.student:
+        messages.error(request, "You can only delete your own OD applications.")
+        return redirect('od_history')
+        
+    if application.advisor_status != 'pending':
+        messages.error(request, "Cannot delete application because the Advisor has already reviewed it.")
+        return redirect('od_history')
+        
+    if request.method == 'POST':
+        if application.proof:
+            try:
+                application.proof.delete(save=False)
+            except Exception:
+                pass
+        application.delete()
+        messages.success(request, "OD Application deleted successfully.")
+        
+    return redirect('od_history')
+
+
+@login_required
+def edit_advisor_remark(request, pk):
+    """Allows Advisor to edit their approval/rejection comment in the future"""
+    role = request.user.profile.role
+    if role not in ['advisor', 'admin'] and not request.user.is_superuser:
+        messages.error(request, "Permission denied. Only advisors can edit advisor comments.")
+        return redirect('od_requests')
+        
+    od_app = get_object_or_404(ODApplication, pk=pk)
+    
+    if request.method == 'POST':
+        new_remarks = request.POST.get('advisor_remarks', '').strip()
+        od_app.advisor_remarks = new_remarks
+        od_app.save()
+        messages.success(request, "Advisor comment updated successfully!")
+        
+    next_url = request.POST.get('next') or request.META.get('HTTP_REFERER') or 'od_requests'
+    return redirect(next_url)
+
 def cleanup_expired_evidence():
     """Finds and deletes all EventEvidence records and files older than 14 days"""
     from django.utils import timezone
@@ -234,18 +279,20 @@ def export_od_csv(request, scope):
     response['Content-Disposition'] = f'attachment; filename="od_applications_{scope}_{timezone.now().strftime("%Y%m%d")}.csv"'
     
     writer = csv.writer(response)
-    writer.writerow(['Student Name', 'Username', 'Roll Number', 'Dept', 'From Date', 'To Date', 'Total Days', 'Prev OD Count', 'Reason', 'Advisor Status', 'Chairperson Status', 'Principal Status', 'Final Status'])
+    writer.writerow(['Student Name', 'Username', 'Roll Number', 'Dept', 'Category', 'From Date', 'To Date', 'Timing', 'Total Days', 'Prev OD Count', 'Reason', 'Advisor Status', 'Chairperson Status', 'Principal Status', 'Final Status'])
     
     for app in applications:
-        # Calculate prev count for export as well
         prev_count = ODApplication.objects.filter(student=app.student, final_status='approved').exclude(pk=app.pk).count()
+        timing_str = f"{app.from_time.strftime('%I:%M %p') if app.from_time else '09:00 AM'} - {app.to_time.strftime('%I:%M %p') if app.to_time else '05:00 PM'}"
         writer.writerow([
             app.student.get_full_name() or app.student.username,
             app.student.username,
             app.student.profile.roll_number,
             app.student.profile.department,
+            app.get_event_category_display(),
             str(app.from_date),
             str(app.to_date),
+            timing_str,
             app.total_days,
             prev_count,
             app.reason,
@@ -305,18 +352,17 @@ def export_od_pdf(request, scope):
     elements.append(Paragraph(title_text, title_style))
     elements.append(Spacer(1, 12))
     
-    data = [['Student', 'Roll No', 'Dept', 'Dates', 'Days', 'Prev', 'Reason', 'Advisor', 'Chair', 'Principal', 'Final']]
+    data = [['Student', 'Roll No', 'Category', 'Dates & Time', 'Days', 'Reason', 'Advisor', 'Chair', 'Principal', 'Final']]
     for app in applications:
-        # Limit reason length for PDF table
-        reason_text = app.reason[:100] + '...' if len(app.reason) > 100 else app.reason
-        prev_count = ODApplication.objects.filter(student=app.student, final_status='approved').exclude(pk=app.pk).count()
+        reason_text = app.reason[:80] + '...' if len(app.reason) > 80 else app.reason
+        timing_str = f"{app.from_time.strftime('%I:%M %p') if app.from_time else ''} to {app.to_time.strftime('%I:%M %p') if app.to_time else ''}"
+        date_time_text = f"{app.from_date} to {app.to_date}\n({timing_str})"
         data.append([
             app.student.get_full_name() or app.student.username,
             app.student.profile.roll_number,
-            app.student.profile.department,
-            f"{app.from_date} to {app.to_date}",
+            app.get_event_category_display(),
+            Paragraph(date_time_text, styles['Normal']),
             str(app.total_days),
-            str(prev_count),
             Paragraph(reason_text, styles['Normal']),
             app.advisor_status,
             app.chairperson_status,
@@ -324,7 +370,7 @@ def export_od_pdf(request, scope):
             app.final_status
         ])
     
-    table = Table(data, colWidths=[80, 60, 50, 80, 25, 25, 140, 35, 35, 35, 35])
+    table = Table(data, colWidths=[85, 60, 85, 110, 25, 130, 40, 40, 40, 40])
     table.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
         ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),

@@ -19,7 +19,10 @@
                         <input type="text" name="username" class="form-control" id="id_username" required>
                     </div>
                     <div class="mb-3">
-                        <label for="id_password" class="form-label">Password</label>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="id_password" class="form-label mb-0">Password</label>
+                            <a href="{% url 'forgot_password_request' %}" class="small text-amrita text-decoration-none">Forgot Password?</a>
+                        </div>
                         <div class="input-group">
                             <input type="password" name="password" class="form-control" id="id_password" required>
                             <button class="btn btn-outline-secondary" type="button" id="togglePassword">

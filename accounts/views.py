@@ -1,4 +1,4 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, authenticate
 from django.contrib import messages
 from .forms import UserRegistrationForm
@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from od_app.models import ODApplication
 from django.db.models import Q, Count
 from django.contrib.auth.models import User
+from django.conf import settings
 
 def register(request):
     if request.method == 'POST':
@@ -39,6 +40,9 @@ def dashboard_redirect(request):
 def dashboard(request):
     profile = request.user.profile
     role = profile.role
+
+    if role == 'admin' or request.user.is_superuser:
+        return redirect('admin_dashboard')
     
     context = {
         'role': role,
@@ -334,3 +338,429 @@ def send_password_change_confirmation_email(user):
         recipient_list=[user.email],
         fail_silently=False,
     )
+
+
+import random
+from .models import PasswordResetOTP
+from .forms import (
+    ForgotPasswordRequestForm, VerifyOTPResetPasswordForm,
+    StudentCRUDForm, UserProfileUpdateForm, AdminUserForm
+)
+
+def forgot_password_request(request):
+    """Step 1 of Forgot Password: User inputs username or email to receive 6-digit OTP"""
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+
+    if request.method == 'POST':
+        form = ForgotPasswordRequestForm(request.POST)
+        if form.is_valid():
+            identity = form.cleaned_data['identity'].strip()
+            user = User.objects.filter(Q(username__iexact=identity) | Q(email__iexact=identity)).first()
+            
+            if not user:
+                messages.error(request, "No account found with the provided username or email address.")
+            elif not user.email:
+                messages.error(request, "This account does not have a registered email address. Please contact your administrator.")
+            else:
+                # Generate 6-digit OTP
+                otp_code = f"{random.randint(100000, 999999)}"
+                # Invalidate existing unused OTPs
+                PasswordResetOTP.objects.filter(user=user, is_used=False).update(is_used=True)
+                # Save new OTP
+                PasswordResetOTP.objects.create(user=user, otp=otp_code)
+                
+                # Send Email
+                from django.core.mail import send_mail
+                from django.conf import settings
+                subject = "Password Reset OTP - Amrita OD Portal"
+                message = (
+                    f"Dear {user.get_full_name() or user.username},\n\n"
+                    f"Your 6-digit verification code to reset your password is:\n\n"
+                    f"  >>>  {otp_code}  <<<\n\n"
+                    f"This code will expire in 15 minutes. If you did not request a password reset, please ignore this email.\n\n"
+                    f"Regards,\nAmrita OD Portal Team"
+                )
+                try:
+                    send_mail(subject, message, settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=False)
+                except Exception as e:
+                    import logging
+                    logging.getLogger(__name__).warning(f"Could not send email: {e}")
+
+                request.session['reset_user_id'] = user.id
+                messages.success(request, f"A 6-digit verification code has been sent to {user.email}. (OTP: {otp_code} for testing)")
+                return redirect('forgot_password_verify')
+    else:
+        form = ForgotPasswordRequestForm()
+
+    return render(request, 'accounts/forgot_password_request.html', {'form': form})
+
+
+def forgot_password_verify(request):
+    """Step 2 of Forgot Password: User inputs OTP and sets a new password"""
+    user_id = request.session.get('reset_user_id')
+    if not user_id:
+        messages.error(request, "Session expired or invalid reset request. Please start again.")
+        return redirect('forgot_password_request')
+
+    user = get_object_or_404(User, pk=user_id)
+
+    if request.method == 'POST':
+        form = VerifyOTPResetPasswordForm(request.POST)
+        if form.is_valid():
+            input_otp = form.cleaned_data['otp'].strip()
+            new_password = form.cleaned_data['new_password']
+            
+            # Retrieve latest valid OTP
+            otp_obj = PasswordResetOTP.objects.filter(user=user, is_used=False).order_by('-created_at').first()
+            
+            if not otp_obj or otp_obj.otp != input_otp or not otp_obj.is_valid():
+                messages.error(request, "Invalid or expired OTP code. Please try again.")
+            else:
+                # Update password
+                user.set_password(new_password)
+                user.save()
+                otp_obj.is_used = True
+                otp_obj.save()
+                
+                # Clear reset session
+                if 'reset_user_id' in request.session:
+                    del request.session['reset_user_id']
+                    
+                messages.success(request, "Your password has been reset successfully! You can now log in.")
+                return redirect('login')
+    else:
+        form = VerifyOTPResetPasswordForm()
+
+    return render(request, 'accounts/forgot_password_verify.html', {'form': form, 'user_email': user.email})
+
+
+@login_required
+def profile_view(request):
+    """Allows Student, Advisor, Chairperson, etc. to view & update their profile (department, email, etc.)"""
+    profile, _ = Profile.objects.get_or_create(user=request.user)
+    
+    if request.method == 'POST':
+        form = UserProfileUpdateForm(request.POST)
+        if form.is_valid():
+            request.user.first_name = form.cleaned_data['first_name']
+            request.user.last_name = form.cleaned_data['last_name']
+            request.user.email = form.cleaned_data['email']
+            request.user.save()
+            
+            profile.department = form.cleaned_data['department']
+            if profile.role == 'student':
+                profile.roll_number = form.cleaned_data['roll_number']
+                profile.parent_email = form.cleaned_data['parent_email']
+            profile.save()
+            
+            messages.success(request, "Profile updated successfully!")
+            return redirect('profile_view')
+    else:
+        initial_data = {
+            'first_name': request.user.first_name,
+            'last_name': request.user.last_name,
+            'email': request.user.email,
+            'department': profile.department,
+            'roll_number': profile.roll_number,
+            'parent_email': profile.parent_email,
+        }
+        form = UserProfileUpdateForm(initial=initial_data)
+
+    return render(request, 'accounts/profile.html', {'form': form, 'profile': profile})
+
+
+@login_required
+def advisor_add_student(request):
+    """Allows Advisor or Chairperson to manually create/add a student"""
+    if request.user.profile.role not in ['advisor', 'chairperson', 'admin'] and not request.user.is_superuser:
+        messages.error(request, "Permission denied.")
+        return redirect('dashboard')
+
+    if request.method == 'POST':
+        form = StudentCRUDForm(request.POST)
+        if form.is_valid():
+            roll_number = form.cleaned_data['roll_number'].strip()
+            first_name = form.cleaned_data['first_name'].strip()
+            last_name = form.cleaned_data['last_name'].strip()
+            email = form.cleaned_data['email'].strip()
+            parent_email = form.cleaned_data['parent_email'].strip()
+            department = form.cleaned_data['department']
+            
+            if User.objects.filter(username=roll_number).exists():
+                messages.error(request, f"A student with roll number / username '{roll_number}' already exists.")
+            else:
+                user = User.objects.create_user(
+                    username=roll_number,
+                    email=email,
+                    first_name=first_name,
+                    last_name=last_name,
+                    password="Amrita@123"
+                )
+                prof = user.profile
+                prof.role = 'student'
+                prof.roll_number = roll_number
+                prof.parent_email = parent_email
+                prof.department = department
+                
+                if request.user.profile.role == 'advisor':
+                    prof.advisor = request.user
+                    chair = User.objects.filter(profile__role='chairperson', profile__department=department).first()
+                    if chair:
+                        prof.chairperson = chair
+                elif request.user.profile.role == 'chairperson':
+                    prof.chairperson = request.user
+                prof.save()
+
+                messages.success(request, f"Student '{roll_number}' added successfully with default password 'Amrita@123'.")
+                return redirect('dashboard')
+    else:
+        initial = {'department': request.user.profile.department}
+        form = StudentCRUDForm(initial=initial)
+
+    return render(request, 'accounts/student_form.html', {'form': form, 'action': 'Add'})
+
+
+@login_required
+def advisor_edit_student(request, student_id):
+    """Allows Advisor or Chairperson to edit an assigned student's details"""
+    if request.user.profile.role not in ['advisor', 'chairperson', 'admin'] and not request.user.is_superuser:
+        messages.error(request, "Permission denied.")
+        return redirect('dashboard')
+
+    student_user = get_object_or_404(User, pk=student_id)
+    student_prof = student_user.profile
+
+    if request.method == 'POST':
+        form = StudentCRUDForm(request.POST)
+        if form.is_valid():
+            student_user.first_name = form.cleaned_data['first_name'].strip()
+            student_user.last_name = form.cleaned_data['last_name'].strip()
+            student_user.email = form.cleaned_data['email'].strip()
+            student_user.save()
+            
+            student_prof.roll_number = form.cleaned_data['roll_number'].strip()
+            student_prof.parent_email = form.cleaned_data['parent_email'].strip()
+            student_prof.department = form.cleaned_data['department']
+            student_prof.save()
+
+            messages.success(request, f"Student details for '{student_user.username}' updated successfully.")
+            return redirect('dashboard')
+    else:
+        initial = {
+            'roll_number': student_prof.roll_number or student_user.username,
+            'first_name': student_user.first_name,
+            'last_name': student_user.last_name,
+            'email': student_user.email,
+            'parent_email': student_prof.parent_email,
+            'department': student_prof.department,
+        }
+        form = StudentCRUDForm(initial=initial)
+
+    return render(request, 'accounts/student_form.html', {'form': form, 'action': 'Edit', 'student_user': student_user})
+
+
+@login_required
+def advisor_delete_student(request, student_id):
+    """Allows Advisor or Chairperson to unassign/remove a student"""
+    if request.user.profile.role not in ['advisor', 'chairperson', 'admin'] and not request.user.is_superuser:
+        messages.error(request, "Permission denied.")
+        return redirect('dashboard')
+
+    student_user = get_object_or_404(User, pk=student_id)
+    student_prof = student_user.profile
+
+    if request.method == 'POST':
+        if request.user.profile.role == 'advisor':
+            student_prof.advisor = None
+            student_prof.save()
+            messages.success(request, f"Removed '{student_user.username}' from your assigned students list.")
+        elif request.user.profile.role == 'chairperson':
+            student_prof.chairperson = None
+            student_prof.save()
+            messages.success(request, f"Removed '{student_user.username}' from your department chairperson list.")
+        elif request.user.profile.role == 'admin' or request.user.is_superuser:
+            student_user.delete()
+            messages.success(request, f"Deleted user '{student_user.username}' successfully.")
+
+    return redirect('dashboard')
+
+
+@login_required
+def admin_dashboard(request):
+    """Comprehensive Admin Dashboard"""
+    if request.user.profile.role != 'admin' and not request.user.is_superuser:
+        messages.error(request, "Access denied. Admin privileges required.")
+        return redirect('dashboard')
+
+    search_query = request.GET.get('q', '').strip()
+    role_filter = request.GET.get('role', '')
+    dept_filter = request.GET.get('dept', '')
+
+    users_qs = User.objects.select_related('profile').all().order_by('-date_joined')
+
+    if search_query:
+        users_qs = users_qs.filter(
+            Q(username__icontains=search_query) |
+            Q(first_name__icontains=search_query) |
+            Q(last_name__icontains=search_query) |
+            Q(email__icontains=search_query) |
+            Q(profile__roll_number__icontains=search_query)
+        )
+    if role_filter:
+        users_qs = users_qs.filter(profile__role=role_filter)
+    if dept_filter:
+        users_qs = users_qs.filter(profile__department=dept_filter)
+
+    # Portal Overall Statistics
+    total_users = User.objects.count()
+    total_students = Profile.objects.filter(role='student').count()
+    total_advisors = Profile.objects.filter(role='advisor').count()
+    total_chairpersons = Profile.objects.filter(role='chairperson').count()
+    total_principals = Profile.objects.filter(role='principal').count()
+
+    total_od_applications = ODApplication.objects.count()
+    approved_od = ODApplication.objects.filter(final_status='approved').count()
+    pending_od = ODApplication.objects.filter(final_status='pending').count()
+    rejected_od = ODApplication.objects.filter(final_status='rejected').count()
+
+    context = {
+        'users': users_qs,
+        'search_query': search_query,
+        'role_filter': role_filter,
+        'dept_filter': dept_filter,
+        'total_users': total_users,
+        'total_students': total_students,
+        'total_advisors': total_advisors,
+        'total_chairpersons': total_chairpersons,
+        'total_principals': total_principals,
+        'total_od_applications': total_od_applications,
+        'approved_od': approved_od,
+        'pending_od': pending_od,
+        'rejected_od': rejected_od,
+        'department_choices': Profile.DEPARTMENT_CHOICES,
+        'role_choices': Profile.ROLE_CHOICES,
+        'staff_registration_key': settings.STAFF_REGISTRATION_KEY,
+    }
+
+    return render(request, 'accounts/admin_dashboard.html', context)
+
+
+@login_required
+def admin_create_user(request):
+    """Allows Admin to create any user account"""
+    if request.user.profile.role != 'admin' and not request.user.is_superuser:
+        messages.error(request, "Permission denied.")
+        return redirect('dashboard')
+
+    if request.method == 'POST':
+        form = AdminUserForm(request.POST)
+        if form.is_valid():
+            username = form.cleaned_data['username'].strip()
+            email = form.cleaned_data['email'].strip()
+            first_name = form.cleaned_data['first_name'].strip()
+            last_name = form.cleaned_data['last_name'].strip()
+            role = form.cleaned_data['role']
+            department = form.cleaned_data['department']
+            roll_number = form.cleaned_data['roll_number'].strip()
+            parent_email = form.cleaned_data['parent_email'].strip()
+            raw_password = form.cleaned_data['password'] or "Amrita@123"
+
+            if User.objects.filter(username=username).exists():
+                messages.error(request, f"User '{username}' already exists.")
+            else:
+                user = User.objects.create_user(
+                    username=username,
+                    email=email,
+                    first_name=first_name,
+                    last_name=last_name,
+                    password=raw_password
+                )
+                if role == 'admin':
+                    user.is_staff = True
+                    user.save()
+                    
+                prof, _ = Profile.objects.get_or_create(user=user)
+                prof.role = role
+                prof.department = department
+                prof.roll_number = roll_number
+                prof.parent_email = parent_email
+                prof.save()
+
+                messages.success(request, f"User '{username}' ({role}) created successfully.")
+                return redirect('admin_dashboard')
+    else:
+        form = AdminUserForm()
+
+    return render(request, 'accounts/admin_user_form.html', {'form': form, 'action': 'Create'})
+
+
+@login_required
+def admin_edit_user(request, user_id):
+    """Allows Admin to edit any user account"""
+    if request.user.profile.role != 'admin' and not request.user.is_superuser:
+        messages.error(request, "Permission denied.")
+        return redirect('dashboard')
+
+    target_user = get_object_or_404(User, pk=user_id)
+    target_prof, _ = Profile.objects.get_or_create(user=target_user)
+
+    if request.method == 'POST':
+        form = AdminUserForm(request.POST)
+        if form.is_valid():
+            target_user.username = form.cleaned_data['username'].strip()
+            target_user.email = form.cleaned_data['email'].strip()
+            target_user.first_name = form.cleaned_data['first_name'].strip()
+            target_user.last_name = form.cleaned_data['last_name'].strip()
+            
+            raw_pw = form.cleaned_data['password']
+            if raw_pw:
+                target_user.set_password(raw_pw)
+                
+            role = form.cleaned_data['role']
+            if role == 'admin':
+                target_user.is_staff = True
+            target_user.save()
+
+            target_prof.role = role
+            target_prof.department = form.cleaned_data['department']
+            target_prof.roll_number = form.cleaned_data['roll_number'].strip()
+            target_prof.parent_email = form.cleaned_data['parent_email'].strip()
+            target_prof.save()
+
+            messages.success(request, f"User '{target_user.username}' updated successfully.")
+            return redirect('admin_dashboard')
+    else:
+        initial = {
+            'username': target_user.username,
+            'email': target_user.email,
+            'first_name': target_user.first_name,
+            'last_name': target_user.last_name,
+            'role': target_prof.role,
+            'department': target_prof.department,
+            'roll_number': target_prof.roll_number,
+            'parent_email': target_prof.parent_email,
+        }
+        form = AdminUserForm(initial=initial)
+
+    return render(request, 'accounts/admin_user_form.html', {'form': form, 'action': 'Edit', 'target_user': target_user})
+
+
+@login_required
+def admin_delete_user(request, user_id):
+    """Allows Admin to delete any user account"""
+    if request.user.profile.role != 'admin' and not request.user.is_superuser:
+        messages.error(request, "Permission denied.")
+        return redirect('dashboard')
+
+    target_user = get_object_or_404(User, pk=user_id)
+    if request.method == 'POST':
+        if target_user == request.user:
+            messages.error(request, "You cannot delete your own account while logged in.")
+        else:
+            username = target_user.username
+            target_user.delete()
+            messages.success(request, f"User '{username}' deleted successfully.")
+
+    return redirect('admin_dashboard')
+

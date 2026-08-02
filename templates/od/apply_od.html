@@ -37,16 +37,36 @@
                 <form method="post" enctype="multipart/form-data">
                     {% csrf_token %}
 
+                    <div class="mb-4">
+                        <label class="form-label fw-bold"><i class="fa fa-trophy text-amrita me-1"></i>Event Category / Type</label>
+                        {{ form.event_category }}
+                        <div class="form-text text-muted">Specify whether it is an Internal Hackathon, External Hackathon, Seminar, Placement, etc.</div>
+                        {% if form.event_category.errors %}<div class="text-danger small">{{ form.event_category.errors }}</div>{% endif %}
+                    </div>
+
                     <div class="row mb-4">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">From Date</label>
+                        <div class="col-md-6 mb-3 mb-md-0">
+                            <label class="form-label fw-bold"><i class="fa fa-calendar-alt text-amrita me-1"></i>From Date</label>
                             {{ form.from_date }}
                             {% if form.from_date.errors %}<div class="text-danger small">{{ form.from_date.errors }}</div>{% endif %}
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">To Date</label>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold"><i class="fa fa-calendar-alt text-amrita me-1"></i>To Date</label>
                             {{ form.to_date }}
                             {% if form.to_date.errors %}<div class="text-danger small">{{ form.to_date.errors }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3 mb-md-0">
+                            <label class="form-label fw-bold"><i class="fa fa-clock text-amrita me-1"></i>From Time (Clock Setup)</label>
+                            {{ form.from_time }}
+                            {% if form.from_time.errors %}<div class="text-danger small">{{ form.from_time.errors }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold"><i class="fa fa-clock text-amrita me-1"></i>To Time (Clock Setup)</label>
+                            {{ form.to_time }}
+                            {% if form.to_time.errors %}<div class="text-danger small">{{ form.to_time.errors }}</div>{% endif %}
                         </div>
                     </div>
 
@@ -64,7 +84,7 @@
                         <label class="form-label fw-bold">Proof Document</label>
                         {{ form.proof }}
                         <div class="form-text" style="color: red;">
-                            Upload PDF, JPG, or PNG (Max 5MB).
+                            Upload PDF, JPG, or PNG (Max 1MB).
                         </div>
                         {% if form.proof.errors %}<div class="text-danger small">{{ form.proof.errors }}</div>{% endif %}
                     </div>

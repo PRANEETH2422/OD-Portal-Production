@@ -15,9 +15,9 @@
                 <thead class="table-light">
                     <tr>
                         <th class="ps-4">Application Date</th>
-                        <th>Duration</th>
+                        <th>Category & Duration</th>
                         <th>Reason</th>
-                        <th>Proof</th>
+                        <th>Proof & Actions</th>
                         <th>Status Progress</th>
                         <th>Overall Status</th>
                         <th>Event Evidence</th>
@@ -31,21 +31,52 @@
                             <small class="text-muted">{{ app.created_at|time:"H:i" }}</small>
                         </td>
                         <td>
-                            <div>{{ app.from_date|date:"d/m/y" }} - {{ app.to_date|date:"d/m/y" }}</div>
-                            <small class="text-muted">{% if app.from_date == app.to_date %}1 Day{% else %}Multi-day{% endif %}</small>
+                            <span class="badge bg-amrita mb-1"><i class="fa fa-tag me-1"></i>{{ app.get_event_category_display }}</span>
+                            <div><strong>{{ app.from_date|date:"d/m/y" }}</strong> - <strong>{{ app.to_date|date:"d/m/y" }}</strong></div>
+                            <small class="text-muted d-block"><i class="fa fa-clock me-1"></i>{% if app.from_time %}{{ app.from_time|time:"h:i A" }}{% else %}09:00 AM{% endif %} - {% if app.to_time %}{{ app.to_time|time:"h:i A" }}{% else %}05:00 PM{% endif %}</small>
                         </td>
                         <td>{{ app.reason|truncatechars:30 }}</td>
                         <td>
-                            <div class="btn-group">
-                                <button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal"
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-outline-dark" data-bs-toggle="modal"
                                     data-bs-target="#proofModal{{ app.pk }}">
                                     <i class="fa fa-eye"></i> Proof
                                 </button>
-                                <button type="button" class="btn btn-outline-amrita btn-sm" data-bs-toggle="modal"
+                                <button type="button" class="btn btn-outline-amrita" data-bs-toggle="modal"
                                     data-bs-target="#progressModal{{ app.pk }}">
                                     <i class="fa fa-list-check"></i> Status
                                 </button>
                             </div>
+                            {% if app.advisor_status == 'pending' %}
+                            <div class="mt-1">
+                                <button type="button" class="btn btn-outline-danger btn-sm w-100" data-bs-toggle="modal" data-bs-target="#deleteOdModal{{ app.pk }}">
+                                    <i class="fa fa-trash me-1"></i> Delete
+                                </button>
+                            </div>
+
+                            <!-- Delete OD Confirmation Modal -->
+                            <div class="modal fade text-start" id="deleteOdModal{{ app.pk }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header bg-danger text-white">
+                                            <h5 class="modal-title"><i class="fa fa-exclamation-triangle me-2"></i>Delete OD Application</h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p>Are you sure you want to delete your pending OD application for <strong>{{ app.from_date }} to {{ app.to_date }}</strong>?</p>
+                                            <p class="text-muted small mb-0"><i class="fa fa-info-circle me-1"></i>This action cannot be undone.</p>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                            <form method="post" action="{% url 'delete_od' app.pk %}">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-danger btn-sm">Confirm Delete</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
 
                             <!-- Proof Modal -->
                              <div class="modal fade" id="proofModal{{ app.pk }}" tabindex="-1" aria-hidden="true">

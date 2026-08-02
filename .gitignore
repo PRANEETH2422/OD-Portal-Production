@@ -1,0 +1,27 @@
+# Database
+db.sqlite3
+db_backup_*.sqlite3
+
+# Virtual environments
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Media uploads
+media/
+
+# Environment variables
+.env
+
+# VS Code
+.vscode/
+
+# JetBrains
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
