@@ -3,10 +3,17 @@ from django.contrib.auth.models import User
 from django.conf import settings
 from .models import Profile
 
+REGISTRATION_ROLE_CHOICES = (
+    ('student', 'Student'),
+    ('advisor', 'Advisor'),
+    ('chairperson', 'Chairperson'),
+    ('principal', 'Principal'),
+)
+
 class UserRegistrationForm(forms.ModelForm):
     password = forms.CharField(widget=forms.PasswordInput)
     password_confirm = forms.CharField(widget=forms.PasswordInput, label="Confirm Password")
-    role = forms.ChoiceField(choices=Profile.ROLE_CHOICES)
+    role = forms.ChoiceField(choices=REGISTRATION_ROLE_CHOICES)
     roll_number = forms.CharField(max_length=20, required=False)
     department = forms.ChoiceField(choices=Profile.DEPARTMENT_CHOICES, required=False)
     parent_email = forms.EmailField(max_length=254, required=False, label="Parent's Email")
@@ -39,7 +46,9 @@ class UserRegistrationForm(forms.ModelForm):
         parent_email = cleaned_data.get("parent_email")
         staff_code = cleaned_data.get("staff_code")
 
-        if role == 'student':
+        if role == 'admin':
+            self.add_error('role', "Admin accounts cannot be created through self-registration.")
+        elif role == 'student':
             if not roll_number:
                 self.add_error('roll_number', "Roll Number is required for students.")
             if not department:

@@ -150,6 +150,37 @@
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto align-items-center">
                     {% if user.is_authenticated %}
+                    <!-- Notification Bell Dropdown -->
+                    <li class="nav-item dropdown me-3">
+                        <a class="nav-link text-white position-relative dropdown-toggle text-decoration-none" href="#" id="notificationDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fa fa-bell fa-lg"></i>
+                            {% if unread_notifications_count > 0 %}
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                {{ unread_notifications_count }}
+                                <span class="visually-hidden">unread notifications</span>
+                            </span>
+                            {% endif %}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow p-2" style="width: 320px; max-height: 400px; overflow-y: auto;" aria-labelledby="notificationDropdown">
+                            <li class="d-flex justify-content-between align-items-center px-2 py-1 border-bottom">
+                                <span class="fw-bold small text-dark"><i class="fa fa-bell me-1 text-amrita"></i> Notifications</span>
+                                {% if unread_notifications_count > 0 %}
+                                <a href="{% url 'mark_all_notifications_read' %}" class="small text-decoration-none text-amrita">Mark all read</a>
+                                {% endif %}
+                            </li>
+                            {% if unread_notifications %}
+                                {% for n in unread_notifications %}
+                                <li class="p-2 border-bottom hover-bg-light">
+                                    <div class="fw-semibold small text-dark">{{ n.title }}</div>
+                                    <div class="text-muted extra-small" style="font-size: 0.8rem;">{{ n.message }}</div>
+                                    <div class="text-muted text-end extra-small" style="font-size: 0.7rem;">{{ n.created_at|timesince }} ago</div>
+                                </li>
+                                {% endfor %}
+                            {% else %}
+                                <li class="p-3 text-center text-muted small">No new notifications</li>
+                            {% endif %}
+                        </ul>
+                    </li>
                     <li class="nav-item text-white me-3">
                         <a href="{% url 'profile_view' %}" class="text-white text-decoration-none fw-medium">
                             <i class="fa fa-user-circle me-1"></i> {{ user.username }}
@@ -253,6 +284,28 @@
                 {% endif %}
 
                 {% block content %}{% endblock %}
+
+                {% if user.is_authenticated and unread_notifications %}
+                <!-- Real-time Notification Toast Banner -->
+                <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
+                    {% for n in unread_notifications|slice:":2" %}
+                    <div class="toast show shadow-lg border-0 mb-2" role="alert" aria-live="assertive" aria-atomic="true">
+                        <div class="toast-header bg-amrita text-white">
+                            <i class="fa fa-bell me-2"></i>
+                            <strong class="me-auto">{{ n.title }}</strong>
+                            <small class="text-white-50">{{ n.created_at|timesince }} ago</small>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+                        </div>
+                        <div class="toast-body bg-light text-dark">
+                            {{ n.message }}
+                            <div class="mt-2 text-end">
+                                <a href="{% url 'mark_all_notifications_read' %}" class="btn btn-xs btn-amrita">Dismiss All</a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
             </main>
         </div>
     </div>

@@ -588,11 +588,14 @@ def advisor_delete_student(request, student_id):
 
 @login_required
 def admin_dashboard(request):
-    """Comprehensive Admin Dashboard"""
+    """Comprehensive Admin Dashboard with Global OD Management, Analytics, & Bulk Actions"""
     if request.user.profile.role != 'admin' and not request.user.is_superuser:
         messages.error(request, "Access denied. Admin privileges required.")
         return redirect('dashboard')
 
+    active_tab = request.GET.get('tab', 'users')
+
+    # 1. User Management Query & Filters
     search_query = request.GET.get('q', '').strip()
     role_filter = request.GET.get('role', '')
     dept_filter = request.GET.get('dept', '')
@@ -612,7 +615,27 @@ def admin_dashboard(request):
     if dept_filter:
         users_qs = users_qs.filter(profile__department=dept_filter)
 
-    # Portal Overall Statistics
+    # 2. Global OD Applications Query & Filters
+    od_search = request.GET.get('od_q', '').strip()
+    od_status_filter = request.GET.get('od_status', '')
+    od_dept_filter = request.GET.get('od_dept', '')
+
+    od_applications_qs = ODApplication.objects.select_related('student', 'student__profile').all().order_by('-created_at')
+
+    if od_search:
+        od_applications_qs = od_applications_qs.filter(
+            Q(student__username__icontains=od_search) |
+            Q(student__first_name__icontains=od_search) |
+            Q(student__last_name__icontains=od_search) |
+            Q(student__profile__roll_number__icontains=od_search) |
+            Q(reason__icontains=od_search)
+        )
+    if od_status_filter:
+        od_applications_qs = od_applications_qs.filter(final_status=od_status_filter)
+    if od_dept_filter:
+        od_applications_qs = od_applications_qs.filter(student__profile__department=od_dept_filter)
+
+    # 3. Overall Statistics & Metrics
     total_users = User.objects.count()
     total_students = Profile.objects.filter(role='student').count()
     total_advisors = Profile.objects.filter(role='advisor').count()
@@ -624,20 +647,74 @@ def admin_dashboard(request):
     pending_od = ODApplication.objects.filter(final_status='pending').count()
     rejected_od = ODApplication.objects.filter(final_status='rejected').count()
 
+    # 4. Department Metrics Breakdown
+    dept_metrics = []
+    for code, name in Profile.DEPARTMENT_CHOICES:
+        stud_cnt = Profile.objects.filter(department=code, role='student').count()
+        adv_cnt = Profile.objects.filter(department=code, role='advisor').count()
+        chair_cnt = Profile.objects.filter(department=code, role='chairperson').count()
+        od_cnt = ODApplication.objects.filter(student__profile__department=code).count()
+        od_approved_cnt = ODApplication.objects.filter(student__profile__department=code, final_status='approved').count()
+        dept_metrics.append({
+            'code': code,
+            'name': name,
+            'students': stud_cnt,
+            'advisors': adv_cnt,
+            'chairpersons': chair_cnt,
+            'total_ods': od_cnt,
+            'approved_ods': od_approved_cnt,
+        })
+
+    # 5. Category Breakdown
+    category_metrics = []
+    for code, name in ODApplication.EVENT_CATEGORY_CHOICES:
+        cnt = ODApplication.objects.filter(event_category=code).count()
+        category_metrics.append({
+            'code': code,
+            'name': name,
+            'count': cnt
+        })
+
+    # 6. Evidence & System Audit
+    from od_app.models import EventEvidence
+    from django.utils import timezone
+    import datetime
+    cutoff = timezone.now() - datetime.timedelta(days=14)
+    expired_evidence_count = EventEvidence.objects.filter(uploaded_at__lt=cutoff).count()
+
+    all_advisors = User.objects.filter(profile__role='advisor').select_related('profile')
+    all_chairpersons = User.objects.filter(profile__role='chairperson').select_related('profile')
+
     context = {
+        'active_tab': active_tab,
         'users': users_qs,
         'search_query': search_query,
         'role_filter': role_filter,
         'dept_filter': dept_filter,
+        
+        'od_applications': od_applications_qs,
+        'od_search': od_search,
+        'od_status_filter': od_status_filter,
+        'od_dept_filter': od_dept_filter,
+
         'total_users': total_users,
         'total_students': total_students,
         'total_advisors': total_advisors,
         'total_chairpersons': total_chairpersons,
         'total_principals': total_principals,
+
         'total_od_applications': total_od_applications,
         'approved_od': approved_od,
         'pending_od': pending_od,
         'rejected_od': rejected_od,
+
+        'dept_metrics': dept_metrics,
+        'category_metrics': category_metrics,
+        'expired_evidence_count': expired_evidence_count,
+
+        'all_advisors': all_advisors,
+        'all_chairpersons': all_chairpersons,
+
         'department_choices': Profile.DEPARTMENT_CHOICES,
         'role_choices': Profile.ROLE_CHOICES,
         'staff_registration_key': settings.STAFF_REGISTRATION_KEY,
@@ -760,7 +837,120 @@ def admin_delete_user(request, user_id):
         else:
             username = target_user.username
             target_user.delete()
-            messages.success(request, f"User '{username}' deleted successfully.")
+    return redirect('admin_dashboard')
+
+
+@login_required
+def admin_batch_user_action(request):
+    """Batch actions on user accounts (Reset password, assign staff, delete)"""
+    if request.user.profile.role != 'admin' and not request.user.is_superuser:
+        messages.error(request, "Permission denied.")
+        return redirect('dashboard')
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        user_ids = request.POST.getlist('user_ids')
+
+        if not user_ids:
+            messages.error(request, "No users were selected for batch operation.")
+            return redirect('admin_dashboard')
+
+        selected_users = User.objects.filter(id__in=user_ids)
+        count = selected_users.count()
+
+        if action == 'reset_password':
+            for u in selected_users:
+                u.set_password("Amrita@123")
+                u.save()
+            messages.success(request, f"Successfully reset passwords for {count} user(s) to 'Amrita@123'.")
+
+        elif action == 'assign_advisor':
+            advisor_id = request.POST.get('target_advisor_id')
+            if not advisor_id:
+                messages.error(request, "Please select an Advisor to assign.")
+                return redirect('admin_dashboard')
+            advisor = get_object_or_404(User, id=advisor_id)
+            updated_count = 0
+            for u in selected_users:
+                if hasattr(u, 'profile') and u.profile.role == 'student':
+                    u.profile.advisor = advisor
+                    u.profile.save()
+                    updated_count += 1
+            messages.success(request, f"Successfully assigned Advisor '{advisor.username}' to {updated_count} student(s).")
+
+        elif action == 'assign_chairperson':
+            chairperson_id = request.POST.get('target_chairperson_id')
+            if not chairperson_id:
+                messages.error(request, "Please select a Chairperson to assign.")
+                return redirect('admin_dashboard')
+            chairperson = get_object_or_404(User, id=chairperson_id)
+            updated_count = 0
+            for u in selected_users:
+                if hasattr(u, 'profile') and u.profile.role == 'student':
+                    u.profile.chairperson = chairperson
+                    u.profile.save()
+                    updated_count += 1
+            messages.success(request, f"Successfully assigned Chairperson '{chairperson.username}' to {updated_count} student(s).")
+
+        elif action == 'delete':
+            deleted_count = 0
+            for u in selected_users:
+                if u != request.user and not u.is_superuser:
+                    u.delete()
+                    deleted_count += 1
+            messages.success(request, f"Deleted {deleted_count} user account(s).")
 
     return redirect('admin_dashboard')
+
+
+@login_required
+def admin_override_od(request, od_id):
+    """Admin Override of OD Application status"""
+    from django.utils import timezone
+    if request.user.profile.role != 'admin' and not request.user.is_superuser:
+        messages.error(request, "Permission denied.")
+        return redirect('dashboard')
+
+    od_app = get_object_or_404(ODApplication, id=od_id)
+
+    if request.method == 'POST':
+        override_status = request.POST.get('override_status')
+        remark = request.POST.get('admin_remark', '').strip() or f"Overridden by Admin ({request.user.username})"
+        now = timezone.now()
+
+        if override_status in ['approved', 'rejected', 'pending']:
+            od_app.advisor_status = override_status
+            od_app.advisor_remarks = remark
+            od_app.advisor_timestamp = now
+
+            od_app.chairperson_status = override_status
+            od_app.chairperson_remarks = remark
+            od_app.chairperson_timestamp = now
+
+            od_app.principal_status = override_status
+            od_app.principal_remarks = remark
+            od_app.principal_timestamp = now
+
+            od_app.final_status = override_status
+            od_app.save()
+
+            messages.success(request, f"OD Application #{od_id} status overridden to '{override_status.upper()}' by Admin.")
+
+    return redirect('/accounts/admin-dashboard/?tab=ods')
+
+
+@login_required
+def admin_purge_expired_evidence(request):
+    """Purge evidence files older than 14 days"""
+    if request.user.profile.role != 'admin' and not request.user.is_superuser:
+        messages.error(request, "Permission denied.")
+        return redirect('dashboard')
+
+    if request.method == 'POST':
+        from od_app.views import cleanup_expired_evidence
+        cleanup_expired_evidence()
+        messages.success(request, f"Purged expired evidence files. Cleanup process completed.")
+
+    return redirect('/accounts/admin-dashboard/?tab=audit')
+
 

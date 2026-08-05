@@ -31,8 +31,11 @@ def apply_od(request):
             od_app.save()
             
             # Send parent email notification
-            from .utils import send_parent_od_notification
+            from .utils import send_parent_od_notification, create_staff_od_notifications
             send_parent_od_notification(od_app, 'applied')
+            
+            # Create in-app notifications for staff (Advisor, Chairperson, Principal)
+            create_staff_od_notifications(od_app)
             
             messages.success(request, "OD Application submitted successfully!")
             return redirect('od_history')
@@ -412,7 +415,12 @@ def upload_evidence(request, pk):
             evidence = form.save(commit=False)
             evidence.application = application
             evidence.save()
-            messages.success(request, "Evidence uploaded successfully!")
+            
+            # Send certificate to advisor email
+            from .utils import send_advisor_certificate_notification
+            send_advisor_certificate_notification(evidence)
+            
+            messages.success(request, "Certificate uploaded and sent to your advisor successfully!")
             return redirect('od_history')
     else:
         form = EventEvidenceForm()
@@ -444,3 +452,15 @@ def delete_evidence(request, pk):
         messages.success(request, "Evidence deleted successfully!")
     
     return redirect('od_history')
+
+
+@login_required
+def mark_all_notifications_read(request):
+    """Marks all notifications as read for the logged in user"""
+    from .models import Notification
+    Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        from django.http import JsonResponse
+        return JsonResponse({'status': 'ok'})
+    return redirect(request.META.get('HTTP_REFERER', 'dashboard'))
+

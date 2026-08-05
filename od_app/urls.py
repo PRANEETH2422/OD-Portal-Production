@@ -13,4 +13,5 @@ urlpatterns = [
     path('<int:pk>/edit-remark/', views.edit_advisor_remark, name='edit_advisor_remark'),
     path('<int:pk>/upload-evidence/', views.upload_evidence, name='upload_evidence'),
     path('evidence/<int:pk>/delete/', views.delete_evidence, name='delete_evidence'),
+    path('notifications/mark-read/', views.mark_all_notifications_read, name='mark_all_notifications_read'),
 ]
