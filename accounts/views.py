@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.contrib.auth import login, authenticate, logout
 from django.contrib import messages
 from .forms import UserRegistrationForm
@@ -875,7 +876,7 @@ def admin_delete_user(request, user_id):
             username = target_user.username
             target_user.delete()
             messages.success(request, f"User account '{username}' deleted successfully.")
-    return redirect('/accounts/admin-dashboard/?tab=users')
+    return redirect(f"{reverse('admin_dashboard')}?tab=users")
 
 
 @login_required
@@ -893,7 +894,7 @@ def admin_update_secret_key(request):
         else:
             messages.error(request, "Secret Key cannot be empty.")
 
-    return redirect('/accounts/admin-dashboard/?tab=audit')
+    return redirect(f"{reverse('admin_dashboard')}?tab=audit")
 
 
 
@@ -993,7 +994,7 @@ def admin_override_od(request, od_id):
 
             messages.success(request, f"OD Application #{od_id} status overridden to '{override_status.upper()}' by Admin.")
 
-    return redirect('/accounts/admin-dashboard/?tab=ods')
+    return redirect(f"{reverse('admin_dashboard')}?tab=ods")
 
 
 @login_required
@@ -1008,6 +1009,6 @@ def admin_purge_expired_evidence(request):
         cleanup_expired_evidence()
         messages.success(request, f"Purged expired evidence files. Cleanup process completed.")
 
-    return redirect('/accounts/admin-dashboard/?tab=audit')
+    return redirect(f"{reverse('admin_dashboard')}?tab=audit")
 
 

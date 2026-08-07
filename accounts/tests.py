@@ -45,3 +45,23 @@ class SessionFlowTest(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn('login', response.url)
 
+    def test_admin_delete_user_redirect(self):
+        admin_user = User.objects.create_superuser(
+            username='adminuser',
+            password='AdminPassword123!',
+            email='admin@amrita.edu'
+        )
+        admin_user.profile.role = 'admin'
+        admin_user.profile.save()
+
+        target_user = User.objects.create_user(
+            username='user_to_delete',
+            password='Password123!'
+        )
+
+        self.client.force_login(admin_user)
+        response = self.client.post(reverse('admin_delete_user', kwargs={'user_id': target_user.id}))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, f"{reverse('admin_dashboard')}?tab=users")
+        self.assertFalse(User.objects.filter(id=target_user.id).exists())
+
