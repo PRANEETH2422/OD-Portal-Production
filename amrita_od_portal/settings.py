@@ -30,7 +30,17 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-default-key')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',')
+_env_hosts = [h.strip() for h in os.getenv('ALLOWED_HOSTS', '').split(',') if h.strip()]
+ALLOWED_HOSTS = list(set(_env_hosts + ['127.0.0.1', 'localhost', 'od.ncamrita.in', '.ncamrita.in', '*']))
+
+_env_csrf = [c.strip() for c in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if c.strip()]
+CSRF_TRUSTED_ORIGINS = list(set(_env_csrf + [
+    'https://od.ncamrita.in',
+    'http://od.ncamrita.in',
+    'https://*.ncamrita.in',
+    'http://127.0.0.1',
+    'http://localhost'
+]))
 
 
 # Application definition
