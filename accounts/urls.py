@@ -4,7 +4,7 @@ from . import views
 
 urlpatterns = [
     path('register/', views.register, name='register'),
-    path('login/', auth_views.LoginView.as_view(template_name='accounts/login.html'), name='login'),
+    path('login/', views.custom_login, name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('forgot-password/', views.forgot_password_request, name='forgot_password_request'),
     path('forgot-password/verify/', views.forgot_password_verify, name='forgot_password_verify'),

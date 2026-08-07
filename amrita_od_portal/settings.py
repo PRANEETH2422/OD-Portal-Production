@@ -154,6 +154,14 @@ LOGOUT_REDIRECT_URL = 'login'
 # Allow embedding PDFs and other media in modals
 X_FRAME_OPTIONS = 'SAMEORIGIN'
 
+# ── Session / Login Settings ──────────────────────────────────────────────────
+# Expire session when user closes the browser (no persistent cookie by default)
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+# Maximum session age in seconds even if browser stays open: 8 hours
+SESSION_COOKIE_AGE = 8 * 60 * 60  # 28800 seconds
+# Refresh the session cookie on every request so idle users get timed out
+SESSION_SAVE_EVERY_REQUEST = True
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 

@@ -1,5 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth import login, authenticate
+from django.contrib.auth import login, authenticate, logout
 from django.contrib import messages
 from .forms import UserRegistrationForm
 from .models import Profile, SystemSetting, get_staff_signup_code
@@ -8,6 +8,35 @@ from od_app.models import ODApplication
 from django.db.models import Q, Count
 from django.contrib.auth.models import User
 from django.conf import settings
+
+
+def custom_login(request):
+    """Custom login view with Remember Me support and session expiry control."""
+    # If already logged in, go to dashboard
+    if request.user.is_authenticated:
+        return redirect('dashboard_redirect')
+
+    if request.method == 'POST':
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '')
+        remember_me = request.POST.get('remember_me')  # checkbox value
+
+        user = authenticate(request, username=username, password=password)
+        if user is not None:
+            login(request, user)
+            if remember_me:
+                # Keep session alive for 30 days
+                request.session.set_expiry(30 * 24 * 60 * 60)
+            else:
+                # Expire when browser closes (uses SESSION_EXPIRE_AT_BROWSER_CLOSE)
+                request.session.set_expiry(0)
+            next_url = request.GET.get('next', 'dashboard_redirect')
+            return redirect(next_url)
+        else:
+            messages.error(request, 'Invalid username or password. Please try again.')
+
+    return render(request, 'accounts/login.html')
+
 
 def register(request):
     if request.method == 'POST':
