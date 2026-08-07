@@ -47,3 +47,35 @@ class PasswordResetOTP(models.Model):
     def __str__(self):
         return f"OTP for {self.user.username} - {self.otp}"
 
+
+class SystemSetting(models.Model):
+    key = models.CharField(max_length=100, unique=True)
+    value = models.TextField()
+
+    def __str__(self):
+        return f"{self.key} = {self.value}"
+
+    @classmethod
+    def get_setting(cls, key, default=None):
+        try:
+            return cls.objects.get(key=key).value
+        except cls.DoesNotExist:
+            return default
+
+    @classmethod
+    def set_setting(cls, key, value):
+        setting, created = cls.objects.get_or_create(key=key)
+        setting.value = value
+        setting.save()
+        return setting
+
+
+def get_staff_signup_code():
+    val = SystemSetting.get_setting('STAFF_REGISTRATION_KEY')
+    if val:
+        return val
+    from django.conf import settings
+    return getattr(settings, 'STAFF_REGISTRATION_KEY', 'avvpnagercoil')
+
+
+

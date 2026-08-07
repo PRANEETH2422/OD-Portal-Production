@@ -72,6 +72,10 @@ def create_staff_od_notifications(application):
     """
     Creates in-app notifications for Advisor, Chairperson, and Principal
     when a student submits an OD application.
+
+    Priority: If the student has a specifically linked advisor/chairperson,
+    ONLY that person is notified. Falls back to all department-level
+    advisors/chairpersons only when no specific link exists.
     """
     from django.contrib.auth.models import User
     from .models import Notification
@@ -92,24 +96,26 @@ def create_staff_od_notifications(application):
     notified_users = set()
 
     # 1. Advisor notification
+    # Prefer directly linked advisor; fall back to all dept advisors only if none linked
     advisor = getattr(profile, 'advisor', None) if profile else None
     if advisor:
         notified_users.add(advisor)
-    if dept:
+    elif dept:
         dept_advisors = User.objects.filter(profile__role='advisor', profile__department=dept)
         for u in dept_advisors:
             notified_users.add(u)
 
     # 2. Chairperson notification
+    # Prefer directly linked chairperson; fall back to all dept chairpersons only if none linked
     chairperson = getattr(profile, 'chairperson', None) if profile else None
     if chairperson:
         notified_users.add(chairperson)
-    if dept:
+    elif dept:
         dept_chairs = User.objects.filter(profile__role='chairperson', profile__department=dept)
         for u in dept_chairs:
             notified_users.add(u)
 
-    # 3. Principal notification
+    # 3. Principal notification — always notified
     principals = User.objects.filter(profile__role='principal')
     for u in principals:
         notified_users.add(u)
@@ -192,8 +198,8 @@ def send_advisor_certificate_notification(evidence):
 
 def get_staff_applications(user, scope='pending'):
     """
-    Returns filtered OD applications based on the staff member's role and department.
-    If the staff member has no department set, falls back to showing all departments.
+    Returns filtered OD applications based on the staff member's role, assigned students, and department.
+    Combines assigned student relationship and department filtering so no valid applications are omitted.
     """
     from django.db.models import Q
     from .models import ODApplication
@@ -203,34 +209,51 @@ def get_staff_applications(user, scope='pending'):
     
     if scope == 'pending':
         if role == 'advisor':
-            if user.assigned_students.exists():
-                return ODApplication.objects.filter(advisor_status='pending', student__profile__advisor=user)
-            if not dept:
-                return ODApplication.objects.filter(advisor_status='pending')
-            return ODApplication.objects.filter(advisor_status='pending', student__profile__department=dept)
+            query = Q(advisor_status='pending')
+            if user.assigned_students.exists() and dept:
+                query &= (Q(student__profile__advisor=user) | Q(student__profile__department=dept))
+            elif user.assigned_students.exists():
+                query &= Q(student__profile__advisor=user)
+            elif dept:
+                query &= Q(student__profile__department=dept)
+            return ODApplication.objects.filter(query).order_by('-created_at')
+
         elif role == 'chairperson':
-            if user.assigned_chair_students.exists():
-                return ODApplication.objects.filter(advisor_status='approved', chairperson_status='pending', student__profile__chairperson=user)
-            if not dept:
-                return ODApplication.objects.filter(advisor_status='approved', chairperson_status='pending')
-            return ODApplication.objects.filter(advisor_status='approved', chairperson_status='pending', student__profile__department=dept)
+            query = Q(advisor_status='approved', chairperson_status='pending')
+            if user.assigned_chair_students.exists() and dept:
+                query &= (Q(student__profile__chairperson=user) | Q(student__profile__department=dept))
+            elif user.assigned_chair_students.exists():
+                query &= Q(student__profile__chairperson=user)
+            elif dept:
+                query &= Q(student__profile__department=dept)
+            return ODApplication.objects.filter(query).order_by('-created_at')
+
         elif role == 'principal':
-            return ODApplication.objects.filter(advisor_status='approved', chairperson_status='approved', principal_status='pending')
+            return ODApplication.objects.filter(advisor_status='approved', chairperson_status='approved', principal_status='pending').order_by('-created_at')
+
     else:  # history
         if role == 'advisor':
-            if user.assigned_students.exists():
-                return ODApplication.objects.filter(~Q(advisor_status='pending'), student__profile__advisor=user).order_by('-advisor_timestamp')
-            if not dept:
-                return ODApplication.objects.filter(~Q(advisor_status='pending')).order_by('-advisor_timestamp')
-            return ODApplication.objects.filter(~Q(advisor_status='pending'), student__profile__department=dept).order_by('-advisor_timestamp')
+            query = ~Q(advisor_status='pending')
+            if user.assigned_students.exists() and dept:
+                query &= (Q(student__profile__advisor=user) | Q(student__profile__department=dept))
+            elif user.assigned_students.exists():
+                query &= Q(student__profile__advisor=user)
+            elif dept:
+                query &= Q(student__profile__department=dept)
+            return ODApplication.objects.filter(query).order_by('-updated_at', '-created_at')
+
         elif role == 'chairperson':
-            if user.assigned_chair_students.exists():
-                return ODApplication.objects.filter(~Q(chairperson_status='pending'), student__profile__chairperson=user).order_by('-chairperson_timestamp')
-            if not dept:
-                return ODApplication.objects.filter(~Q(chairperson_status='pending')).order_by('-chairperson_timestamp')
-            return ODApplication.objects.filter(~Q(chairperson_status='pending'), student__profile__department=dept).order_by('-chairperson_timestamp')
+            query = ~Q(chairperson_status='pending')
+            if user.assigned_chair_students.exists() and dept:
+                query &= (Q(student__profile__chairperson=user) | Q(student__profile__department=dept))
+            elif user.assigned_chair_students.exists():
+                query &= Q(student__profile__chairperson=user)
+            elif dept:
+                query &= Q(student__profile__department=dept)
+            return ODApplication.objects.filter(query).order_by('-updated_at', '-created_at')
+
         elif role == 'principal':
-            return ODApplication.objects.filter(~Q(principal_status='pending')).order_by('-principal_timestamp')
+            return ODApplication.objects.filter(~Q(principal_status='pending')).order_by('-updated_at', '-created_at')
             
     return ODApplication.objects.none()
 

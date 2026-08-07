@@ -7,9 +7,13 @@
     <div class="col-md-7">
         <div class="card shadow">
             <div class="card-header bg-amrita py-3">
-                <h4 class="mb-0 text-white"><i class="fa fa-user-plus me-2"></i>New Account Registration</h4>
+                <h4 class="mb-0 text-white"><i class="fa fa-user-plus me-2"></i>Staff Registration</h4>
             </div>
             <div class="card-body p-4">
+                <p class="text-muted small mb-4">
+                    <i class="fa fa-info-circle me-1 text-amrita"></i>
+                    This registration form is for <strong>staff members only</strong> (Advisors, Chairpersons, Principal). A valid <strong>Staff Signup Code</strong> is required. Students are registered by their advisor or admin.
+                </p>
                 <form method="post">
                     {% csrf_token %}
                     <div class="row">
@@ -17,8 +21,7 @@
                             <label class="form-label fw-bold">Username</label>
                             {{ form.username }}
                             <div class="form-text">Unique name for login.</div>
-                            {% if form.username.errors %}<div class="text-danger small">{{ form.username.errors }}</div>
-                            {% endif %}
+                            {% if form.username.errors %}<div class="text-danger small">{{ form.username.errors }}</div>{% endif %}
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label fw-bold">Email</label>
@@ -40,31 +43,25 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label fw-bold">Role</label>
-                            {{ form.role }}
+                            <select name="role" id="id_role" class="form-select">
+                                <option value="advisor">Advisor</option>
+                                <option value="chairperson">Chairperson</option>
+                                <option value="principal">Principal</option>
+                            </select>
                             <div class="form-text">Select your university position.</div>
                         </div>
-                        <div class="col-md-6 mb-3" id="roll_number_field">
-                            <label class="form-label fw-bold">Roll Number</label>
-                            {{ form.roll_number }}
-                            {% if form.roll_number.errors %}<div class="text-danger small">{{ form.roll_number.errors }}</div>{% endif %}
-                        </div>
-                        <div class="col-md-6 mb-3" id="staff_code_field" style="display: none;">
-                            <label class="form-label fw-bold">Staff Signup Code</label>
-                            {{ form.staff_code }}
-                            <div class="form-text">Required to register as staff.</div>
-                            {% if form.staff_code.errors %}<div class="text-danger small">{{ form.staff_code.errors }}</div>{% endif %}
-                        </div>
-                    </div>
-                    <div class="row">
                         <div class="col-md-6 mb-3" id="dept_field">
                             <label class="form-label fw-bold">Department</label>
                             {{ form.department }}
                             {% if form.department.errors %}<div class="text-danger small">{{ form.department.errors }}</div>{% endif %}
                         </div>
-                        <div class="col-md-6 mb-3" id="parent_email_field">
-                            <label class="form-label fw-bold">Parent's Email</label>
-                            {{ form.parent_email }}
-                            {% if form.parent_email.errors %}<div class="text-danger small">{{ form.parent_email.errors }}</div>{% endif %}
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label fw-bold">Staff Signup Code</label>
+                            {{ form.staff_code }}
+                            <div class="form-text">Required to register as staff. Contact the admin if you don't have one.</div>
+                            {% if form.staff_code.errors %}<div class="text-danger small">{{ form.staff_code.errors }}</div>{% endif %}
                         </div>
                     </div>
                     <div class="row">
@@ -79,7 +76,7 @@
                         </div>
                     </div>
                     <div class="d-grid gap-2 mt-4">
-                        <button type="submit" class="btn btn-amrita py-2">Create Account</button>
+                        <button type="submit" class="btn btn-amrita py-2">Create Staff Account</button>
                     </div>
                 </form>
             </div>
@@ -89,62 +86,39 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        const roleSelect = document.querySelector('select[name="role"]');
-        const rollNumberField = document.getElementById('roll_number_field');
-        const staffCodeField = document.getElementById('staff_code_field');
+        const roleSelect = document.getElementById('id_role');
         const deptField = document.getElementById('dept_field');
-        const parentEmailField = document.getElementById('parent_email_field');
-        
-        function toggleFields() {
-            const role = roleSelect.value;
-            if (role === 'student') {
-                rollNumberField.style.display = 'block';
-                staffCodeField.style.display = 'none';
-                deptField.style.display = 'block';
-                parentEmailField.style.display = 'block';
-            } else if (role === 'advisor' || role === 'chairperson') {
-                rollNumberField.style.display = 'none';
-                staffCodeField.style.display = 'block';
-                deptField.style.display = 'block';
-                parentEmailField.style.display = 'none';
-            } else if (role === 'principal') {
-                rollNumberField.style.display = 'none';
-                staffCodeField.style.display = 'block';
+
+        function toggleDeptField() {
+            if (roleSelect.value === 'principal') {
                 deptField.style.display = 'none';
-                parentEmailField.style.display = 'none';
+            } else {
+                deptField.style.display = 'block';
             }
         }
-        
-        roleSelect.addEventListener('change', toggleFields);
-        toggleFields(); // Initial call
+
+        roleSelect.addEventListener('change', toggleDeptField);
+        toggleDeptField(); // Initial call
 
         // Wrap password inputs in input-groups with toggle buttons
         const passwordFields = ['id_password', 'id_password_confirm', 'id_staff_code'];
         passwordFields.forEach(id => {
             const input = document.getElementById(id);
             if (input) {
-                // Create input-group container
                 const wrapper = document.createElement('div');
                 wrapper.className = 'input-group';
-                
-                // Insert wrapper before input
                 input.parentNode.insertBefore(wrapper, input);
-                
-                // Move input inside wrapper
                 wrapper.appendChild(input);
-                
-                // Create toggle button
+
                 const btn = document.createElement('button');
                 btn.className = 'btn btn-outline-secondary';
                 btn.type = 'button';
-                
+
                 const icon = document.createElement('i');
                 icon.className = 'fa fa-eye';
                 btn.appendChild(icon);
-                
                 wrapper.appendChild(btn);
-                
-                // Add click listener
+
                 btn.addEventListener('click', function() {
                     if (input.type === 'password') {
                         input.type = 'text';

@@ -22,5 +22,7 @@ urlpatterns = [
     path('admin/user/delete/<int:user_id>/', views.admin_delete_user, name='admin_delete_user'),
     path('admin/batch-users/', views.admin_batch_user_action, name='admin_batch_user_action'),
     path('admin/override-od/<int:od_id>/', views.admin_override_od, name='admin_override_od'),
+    path('admin/update-secret-key/', views.admin_update_secret_key, name='admin_update_secret_key'),
     path('admin/purge-evidence/', views.admin_purge_expired_evidence, name='admin_purge_expired_evidence'),
 ]
+

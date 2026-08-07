@@ -25,6 +25,7 @@
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            overflow-x: hidden;
         }
 
         .bg-amrita {
@@ -53,12 +54,12 @@
         }
 
         .sidebar {
-            width: var(--sidebar-width);
             background: var(--amrita-maroon);
             color: white;
             min-height: calc(100vh - 70px);
             position: sticky;
             top: 70px;
+            z-index: 100;
         }
 
         .sidebar .nav-link {
@@ -76,6 +77,7 @@
 
         main {
             flex: 1;
+            min-width: 0;
         }
 
         footer {

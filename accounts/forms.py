@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.models import User
 from django.conf import settings
-from .models import Profile
+from .models import Profile, get_staff_signup_code
 
 REGISTRATION_ROLE_CHOICES = (
     ('student', 'Student'),
@@ -56,16 +56,18 @@ class UserRegistrationForm(forms.ModelForm):
             if not parent_email:
                 self.add_error('parent_email', "Parent's Email is required for students.")
         elif role in ['advisor', 'chairperson']:
+            current_key = get_staff_signup_code()
             if not department:
                 self.add_error('department', "Department is required for advisors and chairpersons.")
             if not staff_code:
                 self.add_error('staff_code', "Staff Signup Code is required for staff registration.")
-            elif staff_code != settings.STAFF_REGISTRATION_KEY:
+            elif staff_code != current_key:
                 self.add_error('staff_code', "Invalid staff signup code. Contact admin for the code.")
         elif role == 'principal':
+            current_key = get_staff_signup_code()
             if not staff_code:
                 self.add_error('staff_code', "Staff Signup Code is required for staff registration.")
-            elif staff_code != settings.STAFF_REGISTRATION_KEY:
+            elif staff_code != current_key:
                 self.add_error('staff_code', "Invalid staff signup code. Contact admin for the code.")
         
         return cleaned_data

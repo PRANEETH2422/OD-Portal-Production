@@ -2,7 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, authenticate
 from django.contrib import messages
 from .forms import UserRegistrationForm
-from .models import Profile
+from .models import Profile, SystemSetting, get_staff_signup_code
 from django.contrib.auth.decorators import login_required
 from od_app.models import ODApplication
 from django.db.models import Q, Count
@@ -717,10 +717,11 @@ def admin_dashboard(request):
 
         'department_choices': Profile.DEPARTMENT_CHOICES,
         'role_choices': Profile.ROLE_CHOICES,
-        'staff_registration_key': settings.STAFF_REGISTRATION_KEY,
+        'staff_registration_key': get_staff_signup_code(),
     }
 
     return render(request, 'accounts/admin_dashboard.html', context)
+
 
 
 @login_required
@@ -837,7 +838,27 @@ def admin_delete_user(request, user_id):
         else:
             username = target_user.username
             target_user.delete()
-    return redirect('admin_dashboard')
+            messages.success(request, f"User account '{username}' deleted successfully.")
+    return redirect('/accounts/admin-dashboard/?tab=users')
+
+
+@login_required
+def admin_update_secret_key(request):
+    """Allows Admin to update the Staff Signup Secret Key dynamically"""
+    if request.user.profile.role != 'admin' and not request.user.is_superuser:
+        messages.error(request, "Permission denied.")
+        return redirect('dashboard')
+
+    if request.method == 'POST':
+        new_key = request.POST.get('staff_registration_key', '').strip()
+        if new_key:
+            SystemSetting.set_setting('STAFF_REGISTRATION_KEY', new_key)
+            messages.success(request, f"Staff Signup Secret Key updated successfully to '{new_key}'.")
+        else:
+            messages.error(request, "Secret Key cannot be empty.")
+
+    return redirect('/accounts/admin-dashboard/?tab=audit')
+
 
 
 @login_required

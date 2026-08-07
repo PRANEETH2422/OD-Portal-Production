@@ -3,281 +3,285 @@
 {% block title %}Admin Dashboard | Amrita OD Portal{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <!-- Header banner -->
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-2 border-bottom">
-        <div>
-            <h2 class="h3 text-amrita mb-1"><i class="fa fa-user-shield me-2"></i>Portal System Administration</h2>
-            <p class="text-muted small mb-0">Global user control, administrative OD override, analytics & evidence audit</p>
-        </div>
-        <div class="mt-3 mt-md-0 d-flex gap-2">
-            <a href="{% url 'admin_create_user' %}" class="btn btn-amrita">
-                <i class="fa fa-user-plus me-1"></i> Add New User
-            </a>
-        </div>
+<!-- Header banner -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-2 border-bottom">
+    <div>
+        <h2 class="h3 text-amrita mb-1"><i class="fa fa-user-shield me-2"></i>Portal System Administration</h2>
+        <p class="text-muted small mb-0">Global user control, administrative OD override, analytics & evidence audit</p>
     </div>
+    <div class="mt-3 mt-md-0 d-flex gap-2">
+        <a href="{% url 'admin_create_user' %}" class="btn btn-amrita">
+            <i class="fa fa-user-plus me-1"></i> Add New User
+        </a>
+    </div>
+</div>
 
-    <!-- Analytics Top Stats Cards -->
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-md-3">
-            <div class="card shadow-sm border-start border-4 border-primary h-100">
-                <div class="card-body">
-                    <div class="text-muted small fw-bold text-uppercase mb-1">Total Users</div>
-                    <div class="h3 fw-bold mb-0 text-primary">{{ total_users }}</div>
-                    <small class="text-muted">{{ total_students }} Students | {{ total_advisors }} Advisors</small>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="card shadow-sm border-start border-4 border-success h-100">
-                <div class="card-body">
-                    <div class="text-muted small fw-bold text-uppercase mb-1">Approved ODs</div>
-                    <div class="h3 fw-bold mb-0 text-success">{{ approved_od }}</div>
-                    <small class="text-muted">Out of {{ total_od_applications }} total requests</small>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="card shadow-sm border-start border-4 border-warning h-100">
-                <div class="card-body">
-                    <div class="text-muted small fw-bold text-uppercase mb-1">Pending Approvals</div>
-                    <div class="h3 fw-bold mb-0 text-warning">{{ pending_od }}</div>
-                    <small class="text-muted">Across all levels</small>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="card shadow-sm border-start border-4 border-danger h-100">
-                <div class="card-body">
-                    <div class="text-muted small fw-bold text-uppercase mb-1">Rejected ODs</div>
-                    <div class="h3 fw-bold mb-0 text-danger">{{ rejected_od }}</div>
-                    <small class="text-muted">Disapproved requests</small>
-                </div>
+<!-- Analytics Top Stats Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm border-start border-4 border-primary h-100">
+            <div class="card-body">
+                <div class="text-muted small fw-bold text-uppercase mb-1">Total Users</div>
+                <div class="h3 fw-bold mb-0 text-primary">{{ total_users }}</div>
+                <small class="text-muted">{{ total_students }} Students | {{ total_advisors }} Advisors</small>
             </div>
         </div>
     </div>
-
-    <!-- Feature Navigation Tabs -->
-    <ul class="nav nav-tabs mb-4 fw-bold" id="adminTabs" role="tablist">
-        <li class="nav-item">
-            <a class="nav-link {% if active_tab == 'users' %}active text-amrita{% else %}text-secondary{% endif %}" href="?tab=users">
-                <i class="fa fa-users me-1"></i> User Management & Bulk Actions
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link {% if active_tab == 'ods' %}active text-amrita{% else %}text-secondary{% endif %}" href="?tab=ods">
-                <i class="fa fa-file-invoice me-1"></i> Global OD Applications & Overrides
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link {% if active_tab == 'analytics' %}active text-amrita{% else %}text-secondary{% endif %}" href="?tab=analytics">
-                <i class="fa fa-chart-pie me-1"></i> Department Analytics
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link {% if active_tab == 'audit' %}active text-amrita{% else %}text-secondary{% endif %}" href="?tab=audit">
-                <i class="fa fa-broom me-1"></i> System Evidence Audit
-            </a>
-        </li>
-    </ul>
-
-    <!-- TAB 1: User Management & Bulk Actions -->
-    {% if active_tab == 'users' %}
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-header bg-white py-3">
-            <form method="get" class="row g-2 align-items-center">
-                <input type="hidden" name="tab" value="users">
-                <div class="col-md-4">
-                    <div class="input-group">
-                        <span class="input-group-text bg-light"><i class="fa fa-search"></i></span>
-                        <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search name, roll no, email...">
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <select name="role" class="form-select" onchange="this.form.submit()">
-                        <option value="">All Roles</option>
-                        {% for r_code, r_name in role_choices %}
-                        <option value="{{ r_code }}" {% if role_filter == r_code %}selected{% endif %}>{{ r_name }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <select name="dept" class="form-select" onchange="this.form.submit()">
-                        <option value="">All Departments</option>
-                        {% for d_code, d_name in department_choices %}
-                        <option value="{{ d_code }}" {% if dept_filter == d_code %}selected{% endif %}>{{ d_name }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-2 d-flex gap-1">
-                    <button type="submit" class="btn btn-amrita w-100">Filter</button>
-                    {% if search_query or role_filter or dept_filter %}
-                    <a href="?tab=users" class="btn btn-outline-secondary"><i class="fa fa-times"></i></a>
-                    {% endif %}
-                </div>
-            </form>
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm border-start border-4 border-success h-100">
+            <div class="card-body">
+                <div class="text-muted small fw-bold text-uppercase mb-1">Approved ODs</div>
+                <div class="h3 fw-bold mb-0 text-success">{{ approved_od }}</div>
+                <small class="text-muted">Out of {{ total_od_applications }} total requests</small>
+            </div>
         </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm border-start border-4 border-warning h-100">
+            <div class="card-body">
+                <div class="text-muted small fw-bold text-uppercase mb-1">Pending Approvals</div>
+                <div class="h3 fw-bold mb-0 text-warning">{{ pending_od }}</div>
+                <small class="text-muted">Across all levels</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm border-start border-4 border-danger h-100">
+            <div class="card-body">
+                <div class="text-muted small fw-bold text-uppercase mb-1">Rejected ODs</div>
+                <div class="h3 fw-bold mb-0 text-danger">{{ rejected_od }}</div>
+                <small class="text-muted">Disapproved requests</small>
+            </div>
+        </div>
+    </div>
+</div>
 
-        <form method="post" action="{% url 'admin_batch_user_action' %}" id="batchUsersForm">
-            {% csrf_token %}
-            <!-- Bulk Action Toolbar -->
-            <div class="bg-light px-3 py-2 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
-                <span class="small text-muted fw-bold">Selected Batch Actions:</span>
-                <div class="d-flex flex-wrap gap-2">
-                    <button type="submit" name="action" value="reset_password" class="btn btn-xs btn-outline-warning" onclick="return confirm('Reset password to Amrita@123 for selected users?')">
-                        <i class="fa fa-key me-1"></i> Reset Password (Amrita@123)
-                    </button>
-                    <button type="button" class="btn btn-xs btn-outline-info" data-bs-toggle="modal" data-bs-target="#bulkAdvisorModal">
-                        <i class="fa fa-user-tie me-1"></i> Bulk Assign Advisor
-                    </button>
-                    <button type="button" class="btn btn-xs btn-outline-primary" data-bs-toggle="modal" data-bs-target="#bulkChairpersonModal">
-                        <i class="fa fa-user-graduate me-1"></i> Bulk Assign Chairperson
-                    </button>
-                    <button type="submit" name="action" value="delete" class="btn btn-xs btn-outline-danger" onclick="return confirm('Permanently delete selected user accounts?')">
-                        <i class="fa fa-trash me-1"></i> Delete Selected
-                    </button>
+<!-- Feature Navigation Tabs -->
+<ul class="nav nav-tabs mb-4 fw-bold" id="adminTabs" role="tablist">
+    <li class="nav-item">
+        <a class="nav-link {% if active_tab == 'users' %}active text-amrita{% else %}text-secondary{% endif %}" href="?tab=users">
+            <i class="fa fa-users me-1"></i> User Management & Bulk Actions
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if active_tab == 'ods' %}active text-amrita{% else %}text-secondary{% endif %}" href="?tab=ods">
+            <i class="fa fa-file-invoice me-1"></i> Global OD Applications & Overrides
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if active_tab == 'analytics' %}active text-amrita{% else %}text-secondary{% endif %}" href="?tab=analytics">
+            <i class="fa fa-chart-pie me-1"></i> Department Analytics
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if active_tab == 'audit' %}active text-amrita{% else %}text-secondary{% endif %}" href="?tab=audit">
+            <i class="fa fa-broom me-1"></i> System Evidence Audit
+        </a>
+    </li>
+</ul>
+
+<!-- TAB 1: User Management & Bulk Actions -->
+{% if active_tab == 'users' %}
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3">
+        <form method="get" class="row g-2 align-items-center">
+            <input type="hidden" name="tab" value="users">
+            <div class="col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="fa fa-search"></i></span>
+                    <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search name, roll no, email...">
                 </div>
             </div>
-
-            <!-- Bulk Advisor Modal -->
-            <div class="modal fade text-start" id="bulkAdvisorModal" tabindex="-1">
-                <div class="modal-dialog">
-                    <div class="modal-content">
-                        <div class="modal-header bg-amrita text-white py-2">
-                            <h5 class="modal-title h6">Bulk Assign Advisor</h5>
-                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body">
-                            <label class="form-label fw-bold">Select Advisor</label>
-                            <select name="target_advisor_id" class="form-select">
-                                <option value="">-- Choose Advisor --</option>
-                                {% for adv in all_advisors %}
-                                <option value="{{ adv.id }}">{{ adv.get_full_name|default:adv.username }} ({{ adv.profile.department|default:"No Dept" }})</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="modal-footer py-2">
-                            <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
-                            <button type="submit" name="action" value="assign_advisor" class="btn btn-amrita btn-sm">Assign to Selected</button>
-                        </div>
-                    </div>
-                </div>
+            <div class="col-md-3">
+                <select name="role" class="form-select" onchange="this.form.submit()">
+                    <option value="">All Roles</option>
+                    {% for r_code, r_name in role_choices %}
+                    <option value="{{ r_code }}" {% if role_filter == r_code %}selected{% endif %}>{{ r_name }}</option>
+                    {% endfor %}
+                </select>
             </div>
-
-            <!-- Bulk Chairperson Modal -->
-            <div class="modal fade text-start" id="bulkChairpersonModal" tabindex="-1">
-                <div class="modal-dialog">
-                    <div class="modal-content">
-                        <div class="modal-header bg-amrita text-white py-2">
-                            <h5 class="modal-title h6">Bulk Assign Chairperson</h5>
-                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body">
-                            <label class="form-label fw-bold">Select Chairperson</label>
-                            <select name="target_chairperson_id" class="form-select">
-                                <option value="">-- Choose Chairperson --</option>
-                                {% for ch in all_chairpersons %}
-                                <option value="{{ ch.id }}">{{ ch.get_full_name|default:ch.username }} ({{ ch.profile.department|default:"No Dept" }})</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="modal-footer py-2">
-                            <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
-                            <button type="submit" name="action" value="assign_chairperson" class="btn btn-amrita btn-sm">Assign to Selected</button>
-                        </div>
-                    </div>
-                </div>
+            <div class="col-md-3">
+                <select name="dept" class="form-select" onchange="this.form.submit()">
+                    <option value="">All Departments</option>
+                    {% for d_code, d_name in department_choices %}
+                    <option value="{{ d_code }}" {% if dept_filter == d_code %}selected{% endif %}>{{ d_name }}</option>
+                    {% endfor %}
+                </select>
             </div>
-
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th style="width: 40px;" class="text-center">
-                                    <input type="checkbox" id="selectAllUsers" class="form-check-input">
-                                </th>
-                                <th>User / Username</th>
-                                <th>Full Name</th>
-                                <th>Role</th>
-                                <th>Department</th>
-                                <th>Roll / Relationships</th>
-                                <th>Email</th>
-                                <th class="text-end">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for u in users %}
-                            <tr>
-                                <td class="text-center">
-                                    <input type="checkbox" name="user_ids" value="{{ u.id }}" class="form-check-input user-checkbox">
-                                </td>
-                                <td>
-                                    <span class="fw-bold">{{ u.username }}</span>
-                                    {% if u.is_superuser %}<span class="badge bg-danger ms-1">Superuser</span>{% endif %}
-                                </td>
-                                <td>{{ u.get_full_name|default:"-" }}</td>
-                                <td>
-                                    <span class="badge {% if u.profile.role == 'student' %}bg-secondary{% elif u.profile.role == 'advisor' %}bg-info text-dark{% elif u.profile.role == 'chairperson' %}bg-primary{% elif u.profile.role == 'principal' %}bg-success{% else %}bg-dark{% endif %}">
-                                        {{ u.profile.role|title }}
-                                    </span>
-                                </td>
-                                <td><span class="badge bg-light text-dark border">{{ u.profile.department|default:"-" }}</span></td>
-                                <td>
-                                    {% if u.profile.role == 'student' %}
-                                    <small class="text-muted d-block">Roll: {{ u.profile.roll_number|default:"-" }}</small>
-                                    <small class="text-muted d-block">Adv: {{ u.profile.advisor.username|default:"Unassigned" }}</small>
-                                    <small class="text-muted d-block">Chair: {{ u.profile.chairperson.username|default:"Unassigned" }}</small>
-                                    {% else %}
-                                    -
-                                    {% endif %}
-                                </td>
-                                <td><small>{{ u.email|default:"-" }}</small></td>
-                                <td class="text-end">
-                                    <a href="{% url 'admin_edit_user' u.id %}" class="btn btn-sm btn-outline-primary me-1" title="Edit User">
-                                        <i class="fa fa-edit"></i>
-                                    </a>
-                                    {% if u != user %}
-                                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ u.id }}" title="Delete User">
-                                        <i class="fa fa-trash"></i>
-                                    </button>
-
-                                    <!-- Delete Modal -->
-                                    <div class="modal fade text-start" id="deleteModal{{ u.id }}" tabindex="-1">
-                                        <div class="modal-dialog">
-                                            <div class="modal-content">
-                                                <div class="modal-header bg-danger text-white py-2">
-                                                    <h5 class="modal-title h6">Confirm Delete User</h5>
-                                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                                                </div>
-                                                <div class="modal-body">
-                                                    Are you sure you want to permanently delete user account <strong>{{ u.username }}</strong>?
-                                                </div>
-                                                <div class="modal-footer py-2">
-                                                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
-                                                    <form action="{% url 'admin_delete_user' u.id %}" method="post" class="d-inline">
-                                                        {% csrf_token %}
-                                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
-                                                    </form>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                            {% empty %}
-                            <tr>
-                                <td colspan="8" class="text-center text-muted py-4">No users found matching the filter criteria.</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-amrita w-100">Filter</button>
+                {% if search_query or role_filter or dept_filter %}
+                <a href="?tab=users" class="btn btn-outline-secondary"><i class="fa fa-times"></i></a>
+                {% endif %}
             </div>
         </form>
     </div>
-    {% endif %}
+
+    <form method="post" action="{% url 'admin_batch_user_action' %}" id="batchUsersForm">
+        {% csrf_token %}
+        <!-- Bulk Action Toolbar -->
+        <div class="bg-light px-3 py-2 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <span class="small text-muted fw-bold">Selected Batch Actions:</span>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" name="action" value="reset_password" class="btn btn-xs btn-outline-warning" onclick="return confirm('Reset password to Amrita@123 for selected users?')">
+                    <i class="fa fa-key me-1"></i> Reset Password (Amrita@123)
+                </button>
+                <button type="button" class="btn btn-xs btn-outline-info" data-bs-toggle="modal" data-bs-target="#bulkAdvisorModal">
+                    <i class="fa fa-user-tie me-1"></i> Bulk Assign Advisor
+                </button>
+                <button type="button" class="btn btn-xs btn-outline-primary" data-bs-toggle="modal" data-bs-target="#bulkChairpersonModal">
+                    <i class="fa fa-user-graduate me-1"></i> Bulk Assign Chairperson
+                </button>
+                <button type="submit" name="action" value="delete" class="btn btn-xs btn-outline-danger" onclick="return confirm('Permanently delete selected user accounts?')">
+                    <i class="fa fa-trash me-1"></i> Delete Selected
+                </button>
+            </div>
+        </div>
+
+        <!-- Bulk Advisor Modal -->
+        <div class="modal fade text-start" id="bulkAdvisorModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header bg-amrita text-white py-2">
+                        <h5 class="modal-title h6">Bulk Assign Advisor</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label class="form-label fw-bold">Select Advisor</label>
+                        <select name="target_advisor_id" class="form-select">
+                            <option value="">-- Choose Advisor --</option>
+                            {% for adv in all_advisors %}
+                            <option value="{{ adv.id }}">{{ adv.get_full_name|default:adv.username }} ({{ adv.profile.department|default:"No Dept" }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="modal-footer py-2">
+                        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" name="action" value="assign_advisor" class="btn btn-amrita btn-sm">Assign to Selected</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bulk Chairperson Modal -->
+        <div class="modal fade text-start" id="bulkChairpersonModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header bg-amrita text-white py-2">
+                        <h5 class="modal-title h6">Bulk Assign Chairperson</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label class="form-label fw-bold">Select Chairperson</label>
+                        <select name="target_chairperson_id" class="form-select">
+                            <option value="">-- Choose Chairperson --</option>
+                            {% for ch in all_chairpersons %}
+                            <option value="{{ ch.id }}">{{ ch.get_full_name|default:ch.username }} ({{ ch.profile.department|default:"No Dept" }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="modal-footer py-2">
+                        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" name="action" value="assign_chairperson" class="btn btn-amrita btn-sm">Assign to Selected</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 40px;" class="text-center">
+                                <input type="checkbox" id="selectAllUsers" class="form-check-input">
+                            </th>
+                            <th>User / Username</th>
+                            <th>Full Name</th>
+                            <th>Role</th>
+                            <th>Department</th>
+                            <th>Roll / Relationships</th>
+                            <th>Email</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td class="text-center">
+                                <input type="checkbox" name="user_ids" value="{{ u.id }}" class="form-check-input user-checkbox">
+                            </td>
+                            <td>
+                                <span class="fw-bold">{{ u.username }}</span>
+                                {% if u.is_superuser %}<span class="badge bg-danger ms-1">Superuser</span>{% endif %}
+                            </td>
+                            <td>{{ u.get_full_name|default:"-" }}</td>
+                            <td>
+                                <span class="badge {% if u.profile.role == 'student' %}bg-secondary{% elif u.profile.role == 'advisor' %}bg-info text-dark{% elif u.profile.role == 'chairperson' %}bg-primary{% elif u.profile.role == 'principal' %}bg-success{% else %}bg-dark{% endif %}">
+                                    {{ u.profile.role|title }}
+                                </span>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">{{ u.profile.department|default:"-" }}</span></td>
+                            <td>
+                                {% if u.profile.role == 'student' %}
+                                <small class="text-muted d-block">Roll: {{ u.profile.roll_number|default:"-" }}</small>
+                                <small class="text-muted d-block">Adv: {{ u.profile.advisor.username|default:"Unassigned" }}</small>
+                                <small class="text-muted d-block">Chair: {{ u.profile.chairperson.username|default:"Unassigned" }}</small>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                            <td><small>{{ u.email|default:"-" }}</small></td>
+                            <td class="text-end">
+                                <a href="{% url 'admin_edit_user' u.id %}" class="btn btn-sm btn-outline-primary me-1" title="Edit User">
+                                    <i class="fa fa-edit"></i>
+                                </a>
+                                {% if u != user %}
+                                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ u.id }}" title="Delete User">
+                                    <i class="fa fa-trash"></i>
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">No users found matching the filter criteria.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Standalone Delete Modals (Outside of batchUsersForm to prevent form nesting issues) -->
+{% for u in users %}
+{% if u != user %}
+<div class="modal fade text-start" id="deleteModal{{ u.id }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ u.id }}" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white py-2">
+                <h5 class="modal-title h6" id="deleteModalLabel{{ u.id }}">Confirm Delete User</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                Are you sure you want to permanently delete user account <strong>{{ u.username }}</strong>?
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <form action="{% url 'admin_delete_user' u.id %}" method="post" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm">Delete User</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+
+{% endif %}
 
     <!-- TAB 2: Global OD Applications & Overrides -->
     {% if active_tab == 'ods' %}
@@ -511,23 +515,27 @@
                     <i class="fa fa-lock me-2"></i>System Security & Signup Key
                 </div>
                 <div class="card-body">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold small text-muted">Staff Registration Signup Code</label>
-                        <div class="input-group">
-                            <input type="text" class="form-control font-monospace" value="{{ staff_registration_key }}" readonly>
-                            <span class="input-group-text bg-light"><i class="fa fa-key"></i></span>
+                    <form action="{% url 'admin_update_secret_key' %}" method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Staff Signup Secret Key</label>
+                            <div class="input-group">
+                                <input type="text" name="staff_registration_key" class="form-control font-monospace fw-bold" value="{{ staff_registration_key }}" required placeholder="Enter new secret key">
+                                <button type="submit" class="btn btn-amrita">
+                                    <i class="fa fa-save me-1"></i> Update Secret Key
+                                </button>
+                            </div>
+                            <div class="form-text">This secret code is required by Advisors, Chairpersons, and Principals when registering a staff account.</div>
                         </div>
-                        <div class="form-text">Required by Advisors, Chairpersons, and Principals during self-registration.</div>
-                    </div>
+                    </form>
                     <div class="alert alert-info small mb-0">
-                        <i class="fa fa-info-circle me-1"></i> Admin registration self-signup is disabled. Superuser privileges are required to create or assign administrative accounts.
+                        <i class="fa fa-info-circle me-1"></i> Changing this secret key immediately updates the verification code for all future staff registrations.
                     </div>
                 </div>
             </div>
         </div>
     </div>
     {% endif %}
-</div>
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {

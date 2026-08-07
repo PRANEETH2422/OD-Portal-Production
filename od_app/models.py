@@ -44,8 +44,12 @@ class ODApplication(models.Model):
     @property
     def is_pdf(self):
         if self.proof:
-            return self.proof.name.lower().endswith('.pdf')
+            try:
+                return self.proof.name.lower().endswith('.pdf')
+            except Exception:
+                return False
         return False
+
     
     @property
     def total_days(self):
