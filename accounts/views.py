@@ -36,6 +36,7 @@ def custom_login(request):
             login(request, user)
             # Always expire on browser close; inactivity timeout handled by middleware
             request.session.set_expiry(0)
+            request.session['just_logged_in'] = True
             next_url = request.GET.get('next', 'dashboard_redirect')
             return redirect(next_url)
         else:

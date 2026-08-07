@@ -6,6 +6,71 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}OD Portal | Amrita Vishwa Vidyapeetham{% endblock %}</title>
+
+    {% if user.is_authenticated %}
+    <style id="auth-guard-style">
+        body { display: none !important; }
+    </style>
+    <script>
+        (function () {
+            var SESSION_KEY = 'od_portal_browser_session';
+
+            function unhide() {
+                var styleEl = document.getElementById('auth-guard-style');
+                if (styleEl && styleEl.parentNode) {
+                    styleEl.parentNode.removeChild(styleEl);
+                }
+            }
+
+            {% if request.session.just_logged_in %}
+            // Fresh login on server side — initialize sessionStorage
+            sessionStorage.setItem(SESSION_KEY, '1');
+            {% endif %}
+
+            if (sessionStorage.getItem(SESSION_KEY)) {
+                unhide();
+                if ('BroadcastChannel' in window) {
+                    var channel = new BroadcastChannel('od_portal_session_sync');
+                    channel.onmessage = function (e) {
+                        if (e.data === 'ping' && sessionStorage.getItem(SESSION_KEY)) {
+                            channel.postMessage('pong');
+                        }
+                    };
+                }
+                return;
+            }
+
+            // sessionStorage is missing (new tab or browser reopened after close)
+            if ('BroadcastChannel' in window) {
+                var channel = new BroadcastChannel('od_portal_session_sync');
+                var answered = false;
+
+                channel.onmessage = function (e) {
+                    if (e.data === 'pong') {
+                        answered = true;
+                        sessionStorage.setItem(SESSION_KEY, '1');
+                        unhide();
+                        channel.onmessage = function (msgEvent) {
+                            if (msgEvent.data === 'ping' && sessionStorage.getItem(SESSION_KEY)) {
+                                channel.postMessage('pong');
+                            }
+                        };
+                    }
+                };
+
+                channel.postMessage('ping');
+
+                setTimeout(function () {
+                    if (!answered && !sessionStorage.getItem(SESSION_KEY)) {
+                        window.location.replace("{% url 'session_expired' %}");
+                    }
+                }, 80);
+            } else {
+                window.location.replace("{% url 'session_expired' %}");
+            }
+        })();
+    </script>
+    {% endif %}
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Font Awesome -->
@@ -190,7 +255,7 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <form action="{% url 'logout' %}" method="post" class="d-inline">
+                        <form action="{% url 'logout' %}" method="post" class="d-inline" onsubmit="sessionStorage.removeItem('od_portal_browser_session');">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-outline-light btn-sm"><i class="fa fa-sign-out-alt me-1"></i>Logout</button>
                         </form>
@@ -323,26 +388,6 @@
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     {% block extra_js %}{% endblock %}
-
-    {% if user.is_authenticated %}
-    <script>
-        // ── Browser-close session detection ──────────────────────────────────
-        // sessionStorage is cleared when the browser is fully closed (unlike cookies).
-        // Chrome's "session restore" restores cookies but NOT sessionStorage.
-        // So if sessionStorage key is missing but the server thinks we're logged in,
-        // the browser must have been closed → force logout immediately.
-        (function () {
-            var SESSION_KEY = 'od_portal_browser_session';
-            if (!sessionStorage.getItem(SESSION_KEY)) {
-                // Browser was closed — clear the server session and go to login
-                window.location.replace("{% url 'session_expired' %}");
-            } else {
-                // Normal page navigation — just refresh the key
-                sessionStorage.setItem(SESSION_KEY, '1');
-            }
-        })();
-    </script>
-    {% endif %}
 
 </body>
 
