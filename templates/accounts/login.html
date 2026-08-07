@@ -44,14 +44,6 @@
                         </div>
                     </div>
 
-                    <!-- Remember Me -->
-                    <div class="form-check mb-3">
-                        <input class="form-check-input" type="checkbox" name="remember_me" id="rememberMe">
-                        <label class="form-check-label small text-muted" for="rememberMe">
-                            Keep me logged in for 30 days
-                        </label>
-                    </div>
-
                     <div class="d-grid gap-2 mt-2">
                         <button type="submit" class="btn btn-amrita py-2">Sign In</button>
                     </div>
@@ -73,10 +65,23 @@
 {% block extra_js %}
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+
+        // ── Set sessionStorage key on login so dashboard doesn't see empty storage ──
+        // When the user submits the login form, we mark the sessionStorage BEFORE
+        // the browser navigates away. This prevents a false "browser closed" detection
+        // on the first page after login.
+        var loginForm = document.querySelector('form[action]');
+        if (loginForm) {
+            loginForm.addEventListener('submit', function() {
+                sessionStorage.setItem('od_portal_browser_session', '1');
+            });
+        }
+
+        // ── Password toggle ────────────────────────────────────────────────────────
         const togglePassword = document.getElementById('togglePassword');
         const passwordInput = document.getElementById('id_password');
         const toggleIcon = document.getElementById('toggleIcon');
-        
+
         if (togglePassword && passwordInput && toggleIcon) {
             togglePassword.addEventListener('click', function() {
                 if (passwordInput.type === 'password') {

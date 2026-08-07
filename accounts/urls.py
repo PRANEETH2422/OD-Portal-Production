@@ -6,6 +6,7 @@ urlpatterns = [
     path('register/', views.register, name='register'),
     path('login/', views.custom_login, name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
+    path('session-expired/', views.session_expired, name='session_expired'),
     path('forgot-password/', views.forgot_password_request, name='forgot_password_request'),
     path('forgot-password/verify/', views.forgot_password_verify, name='forgot_password_verify'),
     path('profile/', views.profile_view, name='profile_view'),

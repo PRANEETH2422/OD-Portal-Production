@@ -54,6 +54,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Custom: forces logout after SESSION_TIMEOUT_SECONDS of inactivity
+    'accounts.middleware.SessionTimeoutMiddleware',
 ]
 
 ROOT_URLCONF = 'amrita_od_portal.urls'
@@ -155,12 +157,13 @@ LOGOUT_REDIRECT_URL = 'login'
 X_FRAME_OPTIONS = 'SAMEORIGIN'
 
 # ── Session / Login Settings ──────────────────────────────────────────────────
-# Expire session when user closes the browser (no persistent cookie by default)
+# Session cookie expires when the browser closes
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
-# Maximum session age in seconds even if browser stays open: 8 hours
-SESSION_COOKIE_AGE = 8 * 60 * 60  # 28800 seconds
-# Refresh the session cookie on every request so idle users get timed out
+# Save session on every request so _last_activity timestamp stays fresh
 SESSION_SAVE_EVERY_REQUEST = True
+# Server-side inactivity timeout: 2 hours of no activity = auto logout
+# Enforced by accounts.middleware.SessionTimeoutMiddleware
+SESSION_TIMEOUT_SECONDS = 2 * 60 * 60  # 7200 seconds
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

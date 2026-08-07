@@ -323,6 +323,27 @@
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     {% block extra_js %}{% endblock %}
+
+    {% if user.is_authenticated %}
+    <script>
+        // ── Browser-close session detection ──────────────────────────────────
+        // sessionStorage is cleared when the browser is fully closed (unlike cookies).
+        // Chrome's "session restore" restores cookies but NOT sessionStorage.
+        // So if sessionStorage key is missing but the server thinks we're logged in,
+        // the browser must have been closed → force logout immediately.
+        (function () {
+            var SESSION_KEY = 'od_portal_browser_session';
+            if (!sessionStorage.getItem(SESSION_KEY)) {
+                // Browser was closed — clear the server session and go to login
+                window.location.replace("{% url 'session_expired' %}");
+            } else {
+                // Normal page navigation — just refresh the key
+                sessionStorage.setItem(SESSION_KEY, '1');
+            }
+        })();
+    </script>
+    {% endif %}
+
 </body>
 
 </html>

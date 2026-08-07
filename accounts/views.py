@@ -10,26 +10,32 @@ from django.contrib.auth.models import User
 from django.conf import settings
 
 
+def session_expired(request):
+    """Called by JS when sessionStorage is empty — means browser was fully closed.
+    Flushes the server session and redirects to login."""
+    if request.user.is_authenticated:
+        request.session.flush()
+        logout(request)
+    messages.info(request, 'Your session ended when the browser was closed. Please log in again.')
+    return redirect('login')
+
+
 def custom_login(request):
-    """Custom login view with Remember Me support and session expiry control."""
-    # If already logged in, go to dashboard
+
+    """Custom login view. Session expires after inactivity (enforced by middleware)."""
+    # Already logged in — go to dashboard
     if request.user.is_authenticated:
         return redirect('dashboard_redirect')
 
     if request.method == 'POST':
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '')
-        remember_me = request.POST.get('remember_me')  # checkbox value
 
         user = authenticate(request, username=username, password=password)
         if user is not None:
             login(request, user)
-            if remember_me:
-                # Keep session alive for 30 days
-                request.session.set_expiry(30 * 24 * 60 * 60)
-            else:
-                # Expire when browser closes (uses SESSION_EXPIRE_AT_BROWSER_CLOSE)
-                request.session.set_expiry(0)
+            # Always expire on browser close; inactivity timeout handled by middleware
+            request.session.set_expiry(0)
             next_url = request.GET.get('next', 'dashboard_redirect')
             return redirect(next_url)
         else:
