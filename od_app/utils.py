@@ -210,12 +210,12 @@ def get_staff_applications(user, scope='pending'):
     if scope == 'pending':
         if role == 'advisor':
             query = Q(advisor_status='pending')
-            if user.assigned_students.exists() and dept:
-                query &= (Q(student__profile__advisor=user) | Q(student__profile__department=dept))
-            elif user.assigned_students.exists():
+            if user.assigned_students.exists():
                 query &= Q(student__profile__advisor=user)
             elif dept:
-                query &= Q(student__profile__department=dept)
+                query &= Q(student__profile__department=dept, student__profile__advisor__isnull=True)
+            else:
+                query &= Q(student__profile__advisor=user)
             return ODApplication.objects.filter(query).order_by('-created_at')
 
         elif role == 'chairperson':
@@ -234,12 +234,12 @@ def get_staff_applications(user, scope='pending'):
     else:  # history
         if role == 'advisor':
             query = ~Q(advisor_status='pending')
-            if user.assigned_students.exists() and dept:
-                query &= (Q(student__profile__advisor=user) | Q(student__profile__department=dept))
-            elif user.assigned_students.exists():
+            if user.assigned_students.exists():
                 query &= Q(student__profile__advisor=user)
             elif dept:
-                query &= Q(student__profile__department=dept)
+                query &= Q(student__profile__department=dept, student__profile__advisor__isnull=True)
+            else:
+                query &= Q(student__profile__advisor=user)
             return ODApplication.objects.filter(query).order_by('-updated_at', '-created_at')
 
         elif role == 'chairperson':

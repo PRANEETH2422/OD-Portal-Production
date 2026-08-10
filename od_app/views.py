@@ -103,7 +103,16 @@ def approve_reject_od(request, pk, decision):
     
     od_app = get_object_or_404(ODApplication, pk=pk)
     
-    # Department routing check for advisors and chairpersons
+    # Department and Advisor routing check
+    if role == 'advisor':
+        student_advisor = getattr(od_app.student.profile, 'advisor', None)
+        if student_advisor and student_advisor != request.user:
+            messages.error(request, "Access denied. Student is assigned to a different advisor.")
+            return redirect('od_requests')
+        elif request.user.assigned_students.exists() and student_advisor != request.user:
+            messages.error(request, "Access denied. You can only process OD applications for your assigned students.")
+            return redirect('od_requests')
+
     if role in ['advisor', 'chairperson']:
         user_dept = request.user.profile.department
         if user_dept and od_app.student.profile.department != user_dept:
